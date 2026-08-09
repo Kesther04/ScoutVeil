@@ -12,7 +12,10 @@ export const websiteService = {
     const rawContent = await scrapeWebsitePage(url);
     const contentHash = generateContentHash(rawContent);
 
-    const latestSnapshot = await websiteRepository.findLatestSnapshot(competitorId, pageType);
+    const latestSnapshot = await websiteRepository.findLatestSnapshot(
+      competitorId,
+      pageType
+    );
 
     let diffSummary: string | null = null;
     let isChanged = false;
@@ -50,9 +53,18 @@ export const websiteService = {
     return newSnapshot;
   },
 
-  async getCompetitorSnapshots(competitorId: string) {
-    const competitor = await prisma.competitor.findUnique({ where: { id: competitorId } });
-    if (!competitor) throw new AppError("Competitor not found", 404);
+  /**
+   * Fetches snapshots strictly scoped to the authenticated user's competitor
+   */
+  async getCompetitorSnapshots(competitorId: string, userId: string) {
+    // Validate that the competitor belongs to the authenticated user
+    const competitor = await prisma.competitor.findFirst({
+      where: { id: competitorId, userId },
+    });
+
+    if (!competitor) {
+      throw new AppError("Competitor not found or access denied", 404);
+    }
 
     return websiteRepository.getSnapshotsByCompetitor(competitorId);
   },

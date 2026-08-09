@@ -1,14 +1,6 @@
 import type { Request, Response } from "express";
 import { competitorService } from "./competitor.service";
-import { AppError } from "../../shared/utils/appError";
-
-/** Helper to extract and enforce authenticated user ID */
-function getUserId(req: Request): string {
-  if (!req.user?.sub) {
-    throw new AppError("You need to be signed in to do that.", 401);
-  }
-  return req.user.sub;
-}
+import { getUserId } from "../../shared/utils/auth";
 
 export const competitorController = {
   async getAll(req: Request, res: Response) {
