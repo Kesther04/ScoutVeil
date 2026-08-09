@@ -2,15 +2,17 @@ import { prisma } from "../../shared/database";
 import type { CreateCompetitorInput, UpdateCompetitorInput } from "./competitor.types";
 
 export const competitorRepository = {
-  findAll() {
+  findAll(userId: string) {
     return prisma.competitor.findMany({
+      where: { userId },
       orderBy: { createdAt: "desc" },
     });
   },
 
-  findById(id: string) {
-    return prisma.competitor.findUnique({
-      where: { id },
+  findById(id: string, userId: string) {
+    // Uses findFirst to strictly validate both id AND userId ownership
+    return prisma.competitor.findFirst({
+      where: { id, userId },
       include: {
         websiteSnapshots: { orderBy: { scannedAt: "desc" }, take: 5 },
         changeLogs: { orderBy: { createdAt: "desc" }, take: 10 },
@@ -19,15 +21,19 @@ export const competitorRepository = {
     });
   },
 
-  findByDomain(domain: string) {
+  findByDomain(userId: string, domain: string) {
     return prisma.competitor.findFirst({
-      where: { domain: domain.toLowerCase() },
+      where: {
+        userId,
+        domain: domain.toLowerCase(),
+      },
     });
   },
 
-  create(data: CreateCompetitorInput) {
+  create(userId: string, data: CreateCompetitorInput) {
     return prisma.competitor.create({
       data: {
+        userId,
         name: data.name,
         domain: data.domain.toLowerCase(),
       },

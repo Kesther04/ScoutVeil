@@ -113,6 +113,7 @@ model PasswordReset {
 
 model Competitor {
   id             String   @id @default(cuid())
+  userId         String
   name           String
   domain         String
   createdAt      DateTime @default(now())
@@ -138,6 +139,9 @@ model Competitor {
   narratives      Narrative[]
   recommendations Recommendation[]
   alerts          Alert[]
+
+  @@unique([userId, domain])
+  @@index([userId])
 
   @@map("competitors")
 }
