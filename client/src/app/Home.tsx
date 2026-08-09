@@ -198,27 +198,6 @@ function Nav() {
 
 /* ------------------------------ Hero ------------------------------ */
 
-// function DiffLine({
-//   type,
-//   children,
-// }: {
-//   type: "removed" | "added" | "meta";
-//   children: string;
-// }) {
-//   const styles = {
-//     removed: "text-[#E85A4A]/70 line-through decoration-[#E85A4A]/40",
-//     added: "text-[#4ADE9E]",
-//     meta: "text-[#94A3B8]",
-//   };
-//   const prefix = { removed: "−", added: "+", meta: " " };
-//   return (
-//     <div className={`flex gap-3 ${styles[type]}`}>
-//       <span className="select-none opacity-50">{prefix[type]}</span>
-//       <span>{children}</span>
-//     </div>
-//   );
-// }
-
 function Hero() {
   return (
     <section
@@ -282,7 +261,7 @@ function Hero() {
             variants={fadeUp}
             className="text-lg text-[#94A3B8] leading-relaxed mb-10 max-w-md"
           >
-            ScoutVeil runs passive recon on your competitors' features, pricing and messaging—delivering clear, actionable intelligence straight to early-stage B2B founders on autopilot.
+            ScoutVeil runs passive recon on competitor features, pricing and messaging. Get clear, actionable strategy delivered directly to early-stage B2B founders on autopilot.
           </motion.p>
 
           <motion.div variants={fadeUp} className="flex flex-wrap items-center gap-4">

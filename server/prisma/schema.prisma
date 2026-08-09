@@ -75,6 +75,7 @@ model User {
   updatedAt         DateTime     @updatedAt
 
   alerts       Alert[]
+  competitors   Competitor[]  
   refreshTokens  RefreshToken[]
   passwordResets PasswordReset[]
 
@@ -95,14 +96,14 @@ model RefreshToken {
 }
 
 model PasswordReset {
-  id        String    @id @default(cuid())
-  tokenHash String    @unique
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-
+  id            String    @id @default(cuid())
+  tokenHash     String    @unique
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt     DateTime
+  usedAt        DateTime?
+  createdAt     DateTime  @default(now())
+  
   @@index([userId])
   @@map("password_resets")
 }
@@ -119,6 +120,7 @@ model Competitor {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   websiteSnapshots  WebsiteSnapshot[]
   jobPostings       JobPosting[]

@@ -1,6 +1,8 @@
 import "dotenv/config";
 import app from "./app";
-
+// server.ts — add alongside your app.listen
+import { initScheduler } from "./config/scheduler";
+initScheduler();
 
 
 
