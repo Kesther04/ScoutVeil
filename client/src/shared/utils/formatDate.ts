@@ -1,8 +1,15 @@
 // src/shared/utils/formatDate.ts
 
 /** "Jul 2, 2026" style absolute date. */
-export function formatDate(input: string | Date): string {
+export function formatDate(input?: string | Date | null): string {
+  // 1. Guard against null, undefined, or empty strings at runtime
+  if (!input) return "N/A"; // Or return "" if you prefer blank
+
   const date = typeof input === "string" ? new Date(input) : input;
+
+  // 2. Guard against invalid date strings (e.g. "not-a-date")
+  if (isNaN(date.getTime())) return "Invalid Date";
+
   return date.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
