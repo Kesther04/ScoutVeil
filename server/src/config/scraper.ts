@@ -6,6 +6,15 @@
 export const scraperConfig = {
   launchOptions: {
     headless: true,
+    args: [
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-dev-shm-usage", // Fixes memory issues inside Linux containers
+      "--disable-gpu",
+      "--no-first-run",
+      "--no-zygote",
+      "--single-process", // Reduces memory footprint significantly
+    ],
   },
   navigationTimeoutMs: 20_000,
   userAgent:
