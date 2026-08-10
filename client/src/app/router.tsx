@@ -9,7 +9,7 @@ import { DashboardPage } from "../modules/dashboard";
 import { CompetitorsPage, CompetitorDetailsPage } from "../modules/competitors";
 import { SignalMonitorPage, ChangeHistoryPage } from "../modules/signal-monitor";
 
-const comingSoonPaths = ["/terms", "/privacy"];
+const comingSoonPaths = ["/terms", "/privacy", "/app/settings", "/app/billing", "/app/digest", "/app/osint","/app/alerts"];
 
 export const router = createBrowserRouter([
   {

@@ -40,11 +40,11 @@ function BrandPanel() {
         className="relative z-10 max-w-sm"
       >
         <h2 className="text-3xl font-light text-[#E4E2ED] leading-[1.15] tracking-tight mb-4">
-          Know what they changed before your next call.
+          Know what competitors changed before your next call.
         </h2>
         <p className="text-sm text-[#94A3B8] leading-relaxed mb-8">
-          ScoutVeil watches your competitors' websites, hiring activity, and
-          public infrastructure — then tells you what it means, every week.
+          ScoutVeil watches your competitors' websites, hiring activity and
+          public infrastructure, then tells you what it means, every week.
         </p>
 
         <div className="rounded-2xl border border-white/10 bg-white/3 backdrop-blur-xl overflow-hidden">
@@ -59,8 +59,7 @@ function BrandPanel() {
               <ShieldAlert className="w-3.5 h-3.5 text-[#E8A64A]" strokeWidth={2} />
             </div>
             <p className="text-xs text-[#E4E2ED] leading-relaxed">
-              Pricing restructure plus a new enterprise tier — signals an
-              upmarket push.
+              A pricing restructure and new enterprise tier signal a shift toward larger customers.
             </p>
           </div>
         </div>

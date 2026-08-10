@@ -11,6 +11,8 @@ import {
   Search,
   Plus,
   ChevronDown,
+  Menu,
+  X,
 } from "lucide-react";
 import Logo from "../shared/components/Logo";
 import Modal from "../shared/components/Modal";
@@ -105,17 +107,40 @@ function usePageHeading() {
 }
 
 /* ------------------------------- Sidebar ------------------------------- */
+/* ------------------------------- Sidebar ------------------------------- */
+/* Rendered twice: once pinned for lg+ screens, once as a slide-in drawer  */
+/* for small screens. SidebarContent holds the shared markup so both stay  */
+/* in sync; `variant` differences are handled by the wrappers below.       */
 
-function Sidebar({setModalOpen}: {setModalOpen: (open: boolean) => void}) {
-  
+function SidebarContent({
+  setModalOpen,
+  onNavigate,
+  onClose,
+}: {
+  setModalOpen: (open: boolean) => void;
+  onNavigate?: () => void;
+  onClose?: () => void;
+}) {
   return (
-    <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 border-r border-white/5 bg-[#0B0D14] h-screen sticky top-0">
-      <div className="h-18 flex items-center px-6 border-b border-white/5">
+    <>
+      <div className="h-18 flex items-center justify-between px-6 border-b border-white/5">
         <Logo />
+        {onClose && (
+          <button
+            aria-label="Close menu"
+            onClick={onClose}
+            className="lg:hidden w-8 h-8 rounded-lg border border-white/10 bg-white/2 hover:bg-white/5 transition-colors flex items-center justify-center"
+          >
+            <X className="w-4 h-4 text-[#94A3B8]" strokeWidth={1.75} />
+          </button>
+        )}
       </div>
 
       <div className="px-4 pt-5">
-        <button className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#E8A64A] hover:bg-[#F0B96B] transition-colors text-[#0B0D14] text-sm font-medium px-4 py-2.5" onClick={() => setModalOpen(true)}>
+        <button
+          className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#E8A64A] hover:bg-[#F0B96B] transition-colors text-[#0B0D14] text-sm font-medium px-4 py-2.5"
+          onClick={() => setModalOpen(true)}
+        >
           <Plus className="w-4 h-4" />
           Add competitor
         </button>
@@ -129,6 +154,7 @@ function Sidebar({setModalOpen}: {setModalOpen: (open: boolean) => void}) {
               key={item.to}
               to={item.to}
               end={item.to === "/app"}
+              onClick={onNavigate}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
                   isActive
@@ -152,32 +178,90 @@ function Sidebar({setModalOpen}: {setModalOpen: (open: boolean) => void}) {
           </p>
         </div>
       </div>
-      {/* <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="Add a competitor"
-        subtitle="We'll start checking their homepage and pricing page daily."
+    </>
+  );
+}
+
+function Sidebar({
+  setModalOpen,
+  mobileOpen,
+  setMobileOpen,
+}: {
+  setModalOpen: (open: boolean) => void;
+  mobileOpen: boolean;
+  setMobileOpen: (open: boolean) => void;
+}) {
+  // Close on Esc while the mobile drawer is open
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen, setMobileOpen]);
+
+  // Lock body scroll while the drawer is open
+  useEffect(() => {
+    if (mobileOpen) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = prev;
+      };
+    }
+  }, [mobileOpen]);
+
+  return (
+    <>
+      {/* Desktop: pinned sidebar, lg and up */}
+      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 border-r border-white/5 bg-[#0B0D14] h-screen sticky top-0">
+        <SidebarContent setModalOpen={setModalOpen} />
+      </aside>
+
+      {/* Mobile: backdrop */}
+      <div
+        className={`lg:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-200 ${
+          mobileOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
+        onClick={() => setMobileOpen(false)}
+        aria-hidden="true"
+      />
+
+      {/* Mobile: slide-in drawer from the left, below lg */}
+      <aside
+        className={`lg:hidden fixed inset-y-0 left-0 z-50 w-72 max-w-[80vw] flex flex-col bg-[#0B0D14] border-r border-white/5 transform transition-transform duration-200 ease-out ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Sidebar navigation"
       >
-        <CompetitorForm
-          onSubmit={async (payload) => {
-            await addCompetitor(payload);
-            setIsModalOpen(false);
-          }}
-          onCancel={() => setIsModalOpen(false)}
+        <SidebarContent
+          setModalOpen={setModalOpen}
+          onNavigate={() => setMobileOpen(false)}
+          onClose={() => setMobileOpen(false)}
         />
-      </Modal> */}
-    </aside>
+      </aside>
+    </>
   );
 }
 
 /* -------------------------------- Topbar -------------------------------- */
-
-function Topbar({user, logout}: {user: any; logout: () => Promise<void>}) {
+function Topbar({
+  user,
+  logout,
+  onMenuClick,
+}: {
+  user: any;
+  logout: () => Promise<void>;
+  onMenuClick: () => void;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { title, subtitle } = usePageHeading();
 
   return (
-    <header className="sticky top-0 z-30 h-18 flex items-center gap-6 border-b border-white/5 bg-[#0B0D14]/90 backdrop-blur-md px-6">
+    <header className="sticky top-0 z-30 h-18 flex items-center gap-4 lg:gap-6 border-b border-white/5 bg-[#0B0D14]/90 backdrop-blur-md px-4 lg:px-6">
       <div className="min-w-0">
         <h1 className="text-lg font-medium text-[#E4E2ED] truncate">{title}</h1>
         {subtitle && (
@@ -201,6 +285,15 @@ function Topbar({user, logout}: {user: any; logout: () => Promise<void>}) {
         >
           <Bell className="w-4 h-4 text-[#94A3B8]" strokeWidth={1.75} />
           <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#E8A64A]" />
+        </button>
+
+        {/* Hamburger: comes right after the notification icon, mobile only */}
+        <button
+          aria-label="Open menu"
+          onClick={onMenuClick}
+          className="lg:hidden w-9 h-9 shrink-0 rounded-lg border border-white/10 bg-white/2 hover:bg-white/5 transition-colors flex items-center justify-center"
+        >
+          <Menu className="w-4 h-4 text-[#E4E2ED]" strokeWidth={1.75} />
         </button>
 
         <div className="relative">
@@ -235,7 +328,6 @@ function Topbar({user, logout}: {user: any; logout: () => Promise<void>}) {
               <div className="my-1 border-t border-white/5" />
               <button
                 onClick={async () => {
-                  // Handle logout logic
                   await logout();
                 }}
                 className="block px-3 py-2 text-sm text-[#E85A4A] hover:bg-white/5 w-full text-left"
@@ -251,19 +343,18 @@ function Topbar({user, logout}: {user: any; logout: () => Promise<void>}) {
 }
 
 /* -------------------------------- Shell -------------------------------- */
-
 export default function DashboardShell(): ReactElement {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const {  addCompetitor } = useCompetitors();
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const { addCompetitor } = useCompetitors();
   const { isAuthenticated, user, isLoading, logout } = useAuth();
 
-  // check if user is logged in, if not redirect to login page
   const useRequireAuth = () => {
     const navigate = useNavigate();
-    
+
     useEffect(() => {
       if (isLoading) return;
-      
+
       if (!isAuthenticated || !user) {
         navigate("/auth/login", { replace: true });
       }
@@ -271,11 +362,30 @@ export default function DashboardShell(): ReactElement {
   };
 
   useRequireAuth();
+
+  // Close the mobile drawer automatically if the viewport grows past lg
+  useEffect(() => {
+    const mql = window.matchMedia("(min-width: 1024px)");
+    const handleChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setMobileSidebarOpen(false);
+    };
+    mql.addEventListener("change", handleChange);
+    return () => mql.removeEventListener("change", handleChange);
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#0B0D14] flex">
-      <Sidebar setModalOpen={setIsModalOpen} />
+      <Sidebar
+        setModalOpen={setIsModalOpen}
+        mobileOpen={mobileSidebarOpen}
+        setMobileOpen={setMobileSidebarOpen}
+      />
       <div className="flex-1 min-w-0 flex flex-col">
-        <Topbar user={user} logout={logout} />
+        <Topbar
+          user={user}
+          logout={logout}
+          onMenuClick={() => setMobileSidebarOpen(true)}
+        />
         <main className="flex-1 px-6 py-8">
           <Outlet />
           <Modal

@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Radar } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Logo from "../shared/components/Logo";
 
 /* ------------------------------------------------------------------ */
@@ -10,6 +10,7 @@ import Logo from "../shared/components/Logo";
 /* ------------------------------------------------------------------ */
 
 export default function Fallback(): ReactElement {
+  const navigate = useNavigate();
   return (
     <main className="relative min-h-screen bg-[#0B0D14] antialiased selection:bg-[#E8A64A]/30 flex flex-col overflow-hidden">
       {/* Restrained glow accents — consistent with Hero */}
@@ -44,18 +45,18 @@ export default function Fallback(): ReactElement {
           <div className="mb-6 inline-flex items-center gap-2 rounded-full px-3 py-1.5 bg-[#E8A64A]/10 border border-[#E8A64A]/25">
             <Radar className="w-3.5 h-3.5 text-[#E8A64A] animate-pulse" />
             <span className="text-xs font-medium text-[#F0B96B] font-mono tracking-[0.15em] uppercase">
-              Signal not yet online
+              Page not yet online
             </span>
           </div>
 
           <h1 className="text-4xl md:text-5xl font-light text-[#E4E2ED] leading-[1.1] tracking-tight mb-4">
             This page is still
             <br />
-            being scanned.
+            being built.
           </h1>
 
           <p className="text-[#94A3B8] leading-relaxed mb-10 max-w-sm mx-auto">
-            We're building this part of ScoutVeil. Check back soon — or head
+            We're building this part of ScoutVeil. Check back soon or head
             back to somewhere that already exists.
           </p>
 
@@ -88,19 +89,18 @@ export default function Fallback(): ReactElement {
             </div>
           </div>
 
-          <Link
-            to="/"
+          <button  onClick={() => navigate(-1)}
             className="group inline-flex items-center gap-2 bg-[#E8A64A] hover:bg-[#F0B96B] transition-colors text-[#0B0D14] font-medium rounded-lg px-6 py-3"
           >
             <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
-            Back to home
-          </Link>
+            Go Back
+          </button>
         </motion.div>
       </div>
 
       <footer className="relative z-10 py-8 px-6 border-t border-white/5">
         <p className="max-w-350 mx-auto text-xs text-[#94A3B8] font-mono">
-          ScoutVeil — competitive intelligence, automated.
+          ScoutVeil | competitive intelligence, automated.
         </p>
       </footer>
     </main>

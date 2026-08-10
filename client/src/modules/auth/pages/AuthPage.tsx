@@ -17,7 +17,7 @@ const MODE_COPY: Record<
   login: {
     eyebrow: "Welcome back",
     title: "Log in to ScoutVeil",
-    subtitle: "Pick up where your last digest left off.",
+    subtitle: "Pick up right where you left off.",
   },
   register: {
     eyebrow: "Get started",
