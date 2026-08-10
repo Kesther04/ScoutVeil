@@ -4,11 +4,19 @@ import { env } from "../../config/env";
 const ACCESS_COOKIE = "accessToken";
 const REFRESH_COOKIE = "refreshToken";
 
+// const baseOptions = {
+//   httpOnly: true,
+//   secure: env.COOKIE_SECURE,
+//   sameSite: "lax" as const,
+//   domain: env.COOKIE_DOMAIN,
+//   path: "/",
+// };
+
 const baseOptions = {
   httpOnly: true,
   secure: env.COOKIE_SECURE,
-  sameSite: "lax" as const,
-  domain: env.COOKIE_DOMAIN,
+  sameSite: "none" as const,
+  domain: undefined,
   path: "/",
 };
 
