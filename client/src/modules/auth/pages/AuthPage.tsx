@@ -71,7 +71,7 @@ export default function AuthPage(): ReactElement {
 
   // Nothing to complete if the profile is already there — send them along.
   if (!isLoading && mode === "complete-profile" && (!user || !user.profileIncomplete)) {
-    return <Navigate to={user ? "/dashboard" : "/auth/login"} replace />;
+    return <Navigate to={user ? "/app" : "/auth/login"} replace />;
   }
 
   const copy = MODE_COPY[mode];
