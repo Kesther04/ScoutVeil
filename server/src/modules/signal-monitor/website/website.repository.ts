@@ -1,61 +1,13 @@
-// import { prisma } from "../../../shared/database";
-// import type { CreateSnapshotInput } from "./website.types";
-
-// export const websiteRepository = {
-//   /**
-//    * Fetches the most recent snapshot for a specific competitor and page type
-//    */
-//   findLatestSnapshot(competitorId: string, pageType: string) {
-//     return prisma.websiteSnapshot.findFirst({
-//       where: { competitorId, pageType },
-//       orderBy: { scannedAt: "desc" },
-//     });
-//   },
-
-//   /**
-//    * Fetches a single snapshot by its unique ID
-//    */
-//   findById(snapshotId: string) {
-//     return prisma.websiteSnapshot.findUnique({
-//       where: { id: snapshotId },
-//     });
-//   },
-
-//   /**
-//    * Creates a new website snapshot entry
-//    */
-//   createSnapshot(data: CreateSnapshotInput) {
-//     return prisma.websiteSnapshot.create({
-//       data: {
-//         competitorId: data.competitorId,
-//         pageType: data.pageType,
-//         url: data.url,
-//         contentHash: data.contentHash,
-//         rawContent: data.rawContent,
-//         diffSummary: data.diffSummary ?? null,
-//       },
-//     });
-//   },
-
-//   /**
-//    * Returns recent snapshots for a competitor ordered by scan date
-//    */
-//   getSnapshotsByCompetitor(competitorId: string, limit = 20) {
-//     return prisma.websiteSnapshot.findMany({
-//       where: { competitorId },
-//       orderBy: { scannedAt: "desc" },
-//       take: limit,
-//     });
-//   },
-// };
-
-// src/modules/signal-monitor/website/website.repository.ts
-import { Prisma } from "@prisma/client";
+import type { Prisma, Signal, WebsiteDiff, WebsiteSnapshot } from "@prisma/client";
 import { prisma } from "../../../shared/database";
 import type { WebsitePageType } from "../../../shared/utils/domainParser";
+import { changelogRepository } from "../change-log/changelog.repository";
+import type { PageChange } from "./website.differ";
+import type { ScanTarget } from "./website.types";
 
-type WebsiteSnapshot = Prisma.WebsiteSnapshotGetPayload<{}>;
-type ChangeLog = Prisma.ChangeLogGetPayload<{}>;
+const withCompetitor = {
+  competitor: { select: { domain: true, name: true } },
+} satisfies Prisma.SignalInclude;
 
 export const websiteRepository = {
   getLatestSnapshot(
@@ -68,67 +20,81 @@ export const websiteRepository = {
     });
   },
 
-  createSnapshot(data: {
-    competitorId: string;
+  /** Saves a page's new content. With a change, the snapshot, its diff and
+   *  the signal are committed together, so a crash can't store the new
+   *  content while losing the change it revealed. */
+  saveSnapshot(data: {
+    target: ScanTarget;
     pageType: WebsitePageType;
     url: string;
     contentHash: string;
-    rawContent: string;
-    diffSummary: string | null;
-  }): Promise<WebsiteSnapshot> {
-    return prisma.websiteSnapshot.create({ data });
-  },
+    text: string;
+    change: { previousSnapshotId: string; detected: PageChange } | null;
+  }): Promise<Signal | null> {
+    const { target, pageType, url, change } = data;
+    const owner = { competitorId: target.id, organizationId: target.organizationId };
 
-  createChangeLog(data: {
-    competitorId: string;
-    summary: string;
-    sourceRef: string;
-  }): Promise<ChangeLog> {
-    return prisma.changeLog.create({
-      data: {
-        competitorId: data.competitorId,
+    return prisma.$transaction(async (tx) => {
+      const snapshot = await tx.websiteSnapshot.create({
+        data: { ...owner, pageType, url, contentHash: data.contentHash, rawContent: data.text },
+      });
+      if (!change) return null;
+
+      const { diff, summary, severity } = change.detected;
+      const { id: diffId } = await tx.websiteDiff.create({
+        data: {
+          ...owner,
+          pageType,
+          beforeSnapshotId: change.previousSnapshotId,
+          afterSnapshotId: snapshot.id,
+          addedCount: diff.addedCount,
+          removedCount: diff.removedCount,
+          lines: diff.lines,
+        },
+      });
+      return changelogRepository.record(tx, {
+        ...owner,
         signalType: "WEBSITE",
-        summary: data.summary,
-        sourceRef: data.sourceRef,
-      },
+        severity,
+        summary,
+        evidence: { pageType },
+        sourceUrl: url,
+        sourceTable: "website_diffs",
+        sourceRef: diffId,
+      });
     });
   },
 
-  async listChanges(filter: { competitorId?: string | undefined; userId: string }) {
-    return prisma.changeLog.findMany({
+  listChanges(filter: { organizationId: string; competitorId?: string | undefined }) {
+    return prisma.signal.findMany({
       where: {
+        organizationId: filter.organizationId,
         signalType: "WEBSITE",
         ...(filter.competitorId ? { competitorId: filter.competitorId } : {}),
-        competitor: { userId: filter.userId },
       },
-      orderBy: { createdAt: "desc" },
-      include: { competitor: { select: { domain: true, name: true } } },
+      orderBy: { detectedAt: "desc" },
+      take: 100,
+      include: withCompetitor,
     });
   },
 
-  getChangeById(id: string, userId: string) {
-    return prisma.changeLog.findFirst({
-      where: { id, signalType: "WEBSITE", competitor: { userId } },
-      include: { competitor: { select: { domain: true, name: true } } },
+  getChangeById(id: string, organizationId: string) {
+    return prisma.signal.findFirst({
+      where: { id, organizationId, signalType: "WEBSITE" },
+      include: withCompetitor,
     });
   },
 
-  getSnapshotsByIds(ids: string[]): Promise<WebsiteSnapshot[]> {
+  getDiffsByIds(ids: string[], organizationId: string): Promise<WebsiteDiff[]> {
     if (ids.length === 0) return Promise.resolve([]);
-    return prisma.websiteSnapshot.findMany({ where: { id: { in: ids } } });
+    return prisma.websiteDiff.findMany({ where: { id: { in: ids }, organizationId } });
   },
 
-  getSnapshotById(id: string): Promise<WebsiteSnapshot | null> {
-    return prisma.websiteSnapshot.findUnique({ where: { id } });
-  },
-
-  countChangesSince(userId: string, since: Date): Promise<number> {
-    return prisma.changeLog.count({
-      where: {
-        signalType: "WEBSITE",
-        createdAt: { gte: since },
-        competitor: { userId },
-      },
+  countChangesSince(organizationId: string, since: Date): Promise<number> {
+    return prisma.signal.count({
+      where: { organizationId, signalType: "WEBSITE", detectedAt: { gte: since } },
     });
   },
 };
+
+export type WebsiteSignal = Prisma.SignalGetPayload<{ include: typeof withCompetitor }>;

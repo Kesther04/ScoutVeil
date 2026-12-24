@@ -1,0 +1,268 @@
+import { setTimeout as sleep } from "timers/promises";
+import { chromium, type Browser, type Page, type Response } from "playwright";
+import { scraperConfig } from "../../config/scraper";
+import { logger } from "../../shared/utils/logger";
+import { getRandomUserAgent } from "../../shared/utils/userAgentRotator";
+import { proxyRotator, type Proxy } from "../proxy/proxy-rotator";
+import { domainLimiter } from "./domain-limiter";
+import { isPublicAddress, isPublicHost } from "./url-guard";
+
+export type PageFailureReason =
+  | "blocked" // bot protection, CAPTCHA, 401/403/429
+  | "not_found" // 404/410
+  | "http_error" // any other 4xx/5xx
+  | "dns" // the domain doesn't resolve
+  | "network" // refused, reset, TLS
+  | "timeout"
+  | "empty" // loaded, but with no readable text
+  | "unsafe" // resolves to a private address
+  | "browser"; // our browser failed, not the site
+
+export type FetchedPage = {
+  ok: true;
+  url: string;
+  /** Where redirects ended up. */
+  finalUrl: string;
+  status: number;
+  title: string;
+  text: string;
+  screenshot?: Buffer;
+};
+
+export type PageFailure = {
+  ok: false;
+  url: string;
+  reason: PageFailureReason;
+  detail: string;
+};
+
+export type PageResult = FetchedPage | PageFailure;
+
+type FetchOptions = { screenshot?: boolean };
+
+const RETRYABLE: ReadonlySet<PageFailureReason> = new Set([
+  "network",
+  "timeout",
+  "browser",
+  "empty",
+]);
+
+/** Resources that don't affect a page's text. */
+const SKIPPED_RESOURCES = new Set(["image", "media", "font"]);
+
+/** Cookie banners and chat widgets come and go between visits and would show
+ *  up as changes the competitor never made. */
+const NOISE_SELECTORS = [
+  "noscript",
+  "iframe",
+  "#onetrust-consent-sdk",
+  "#CybotCookiebotDialog",
+  "#usercentrics-root",
+  "#hubspot-messages-iframe-container",
+  "#intercom-container",
+  ".intercom-lightweight-app",
+  "[class*='cookie-banner']",
+  "[id*='cookie-banner']",
+  "[class*='cookie-consent']",
+  "[id*='cookie-consent']",
+].join(",");
+
+const CHALLENGE_PATTERN =
+  /just a moment\.\.\.|attention required! \| cloudflare|verify(?:ing)? (?:that )?you are (?:a )?human|checking your browser|enable javascript and cookies to continue|access denied|unusual traffic|press & hold/i;
+
+/** Loads a page in a real browser and returns its visible text. A browser,
+ *  not a plain fetch, because many marketing sites render client-side.
+ *
+ *  Never throws. Every way a scrape can go wrong comes back as a result with
+ *  a reason, so one bad site can't take down the job that asked for it. */
+export async function fetchPage(url: string, options: FetchOptions = {}): Promise<PageResult> {
+  let result: PageResult = fail(url, "browser", "No attempt was made");
+
+  for (let attempt = 1; attempt <= scraperConfig.maxAttempts; attempt++) {
+    if (attempt > 1) await sleep(scraperConfig.retryDelayMs * (attempt - 1));
+
+    const proxy = proxyRotator.next();
+    result = await attemptFetch(url, proxy, options);
+    if (result.ok) return result;
+
+    logger.warn("Page scrape failed", {
+      url,
+      reason: result.reason,
+      detail: result.detail,
+      attempt,
+      ...(proxy ? { proxy: proxy.server } : {}),
+    });
+
+    const proxyMayBeAtFault = result.reason === "blocked" || result.reason === "network";
+    if (proxy && proxyMayBeAtFault) proxyRotator.reportFailure(proxy);
+
+    // Asking again from the same address after being blocked only makes it
+    // worse. Another proxy is worth one more try.
+    const canRetry =
+      RETRYABLE.has(result.reason) || (result.reason === "blocked" && proxyRotator.size > 1);
+    if (!canRetry) return result;
+  }
+  return result;
+}
+
+async function attemptFetch(
+  url: string,
+  proxy: Proxy | null,
+  options: FetchOptions
+): Promise<PageResult> {
+  let browser: Browser | undefined;
+  let budget: NodeJS.Timeout | undefined;
+
+  try {
+    const { hostname } = new URL(url);
+    if (!(await isPublicHost(hostname))) {
+      return fail(url, "unsafe", "The domain resolves to a private address");
+    }
+    await domainLimiter.waitForTurn(hostname);
+
+    browser = await chromium.launch({
+      headless: true,
+      args: scraperConfig.launchArgs,
+      timeout: scraperConfig.launchTimeoutMs,
+      ...(proxy ? { proxy } : {}),
+    });
+
+    const visit = visitPage(browser, url, proxy !== null, options);
+    // If the budget wins the race, the visit rejects once the browser closes.
+    visit.catch(() => undefined);
+    return await Promise.race([
+      visit,
+      new Promise<PageResult>((resolve) => {
+        budget = setTimeout(
+          () => resolve(fail(url, "timeout", "The page took too long overall")),
+          scraperConfig.pageBudgetMs
+        );
+      }),
+    ]);
+  } catch (error) {
+    return classifyError(url, error);
+  } finally {
+    clearTimeout(budget);
+    await browser?.close().catch(() => undefined);
+  }
+}
+
+async function visitPage(
+  browser: Browser,
+  url: string,
+  usesProxy: boolean,
+  options: FetchOptions
+): Promise<PageResult> {
+  const context = await browser.newContext({
+    userAgent: getRandomUserAgent(browser.version()),
+    viewport: { width: 1440, height: 900 },
+    locale: "en-US",
+    serviceWorkers: "block",
+    acceptDownloads: false,
+  });
+
+  const checkedHosts = new Map<string, Promise<boolean>>();
+  await context.route("**/*", async (route) => {
+    const request = route.request();
+    if (!options.screenshot && SKIPPED_RESOURCES.has(request.resourceType())) {
+      return route.abort();
+    }
+    const { protocol, hostname } = new URL(request.url());
+    if (protocol === "http:" || protocol === "https:") {
+      const check = checkedHosts.get(hostname) ?? isPublicHost(hostname).catch(() => false);
+      checkedHosts.set(hostname, check);
+      if (!(await check)) return route.abort("accessdenied");
+    }
+    return route.continue();
+  });
+  await context.routeWebSocket(/.*/, (socket) => socket.close());
+
+  const page = await context.newPage();
+  const response = await page.goto(url, {
+    timeout: scraperConfig.navigationTimeoutMs,
+    waitUntil: "domcontentloaded",
+  });
+  if (!response) return fail(url, "network", "The site sent no response");
+
+  // Redirects aren't re-checked by context.route, so check where we landed
+  // before reading anything from the page.
+  if (!(await landedOnPublicHost(response, usesProxy))) {
+    return fail(url, "unsafe", "The page redirected to a private address");
+  }
+
+  await page
+    .waitForLoadState("networkidle", { timeout: scraperConfig.settleTimeoutMs })
+    .catch(() => undefined); // Pages with constant polling never go idle
+
+  const { title, text } = await readPage(page);
+  const failure = classifyResponse(url, response.status(), title, text);
+  if (failure) return failure;
+
+  return {
+    ok: true,
+    url,
+    finalUrl: page.url(),
+    status: response.status(),
+    title,
+    text,
+    ...(options.screenshot ? { screenshot: await page.screenshot() } : {}),
+  };
+}
+
+async function readPage(page: Page): Promise<{ title: string; text: string }> {
+  return page.evaluate((selectors) => {
+    document.querySelectorAll(selectors).forEach((element) => element.remove());
+    return { title: document.title, text: (document.body?.innerText ?? "").trim() };
+  }, NOISE_SELECTORS);
+}
+
+async function landedOnPublicHost(response: Response, usesProxy: boolean): Promise<boolean> {
+  if (scraperConfig.allowPrivateHosts) return true;
+
+  for (let request = response.request(); ;) {
+    if (!(await isPublicHost(new URL(request.url()).hostname))) return false;
+    const previous = request.redirectedFrom();
+    if (!previous) break;
+    request = previous;
+  }
+  // The address really connected to, in case DNS answered differently the
+  // second time. Behind a proxy this is just the proxy.
+  const server = usesProxy ? null : await response.serverAddr();
+  return !server || isPublicAddress(server.ipAddress.replace(/^\[|\]$/g, ""));
+}
+
+function classifyResponse(
+  url: string,
+  status: number,
+  title: string,
+  text: string
+): PageFailure | null {
+  // Challenge pages are short. A long article that mentions one isn't one.
+  if (text.length < 2_000 && CHALLENGE_PATTERN.test(`${title}\n${text}`)) {
+    return fail(url, "blocked", `Bot protection page (HTTP ${status})`);
+  }
+  if (status === 401 || status === 403 || status === 429) {
+    return fail(url, "blocked", `HTTP ${status}`);
+  }
+  if (status === 404 || status === 410) return fail(url, "not_found", `HTTP ${status}`);
+  if (status >= 400) return fail(url, "http_error", `HTTP ${status}`);
+  if (!text) return fail(url, "empty", "The page had no readable text");
+  return null;
+}
+
+function classifyError(url: string, error: unknown): PageFailure {
+  const message = error instanceof Error ? error.message : String(error);
+  const detail = message.split("\n")[0]!.slice(0, 200);
+
+  if (/ERR_NAME_NOT_RESOLVED|ENOTFOUND|EAI_AGAIN/.test(message)) return fail(url, "dns", detail);
+  if (/ERR_ACCESS_DENIED/.test(message)) {
+    return fail(url, "unsafe", "The page led to a private address");
+  }
+  if (/ERR_TIMED_OUT|Timeout \d+ms exceeded/.test(message)) return fail(url, "timeout", detail);
+  if (/net::ERR_/.test(message)) return fail(url, "network", detail);
+  return fail(url, "browser", detail);
+}
+
+function fail(url: string, reason: PageFailureReason, detail: string): PageFailure {
+  return { ok: false, url, reason, detail };
+}

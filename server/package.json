@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "scraper:install": "playwright install --only-shell chromium"
+    "scraper:install": "node -r dotenv/config node_modules/playwright/cli.js install --only-shell chromium",
+    "scraper:check": "ts-node --transpile-only src/scripts/scraper-check.ts"
   },
   "keywords": [],
   "author": "",

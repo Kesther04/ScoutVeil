@@ -1,24 +1,37 @@
-// src/config/scraper.ts
+import { env } from "./env";
 
-/** Playwright launch + navigation config for the website signal scraper.
- *  Kept in one place so timeouts/UA can be tuned without touching
- *  scraping logic. */
+/** Everything tunable about scraping, in one place. */
 export const scraperConfig = {
-  launchOptions: {
-    headless: true,
-    args: [
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage", // Fixes memory issues inside Linux containers
-      "--disable-gpu",
-      "--no-first-run",
-      "--no-zygote",
-      "--single-process", // Reduces memory footprint significantly
-    ],
-  },
+  launchArgs: [
+    "--no-sandbox",
+    "--disable-setuid-sandbox",
+    "--disable-dev-shm-usage", // Containers often have a tiny /dev/shm
+    "--disable-gpu",
+    "--no-first-run",
+    // Cuts memory use on small hosts. Stable here because every page visit
+    // gets its own short-lived browser.
+    ...(env.SCRAPER_LOW_MEMORY ? ["--no-zygote", "--single-process"] : []),
+  ],
+  launchTimeoutMs: 20_000,
   navigationTimeoutMs: 20_000,
-  userAgent: "Mozilla/5.0 (compatible; ScoutVeilBot/1.0; +https://scoutveil.app/bot)",
-  /** Per-competitor pause between homepage and pricing page scrape, so a
-   *  single scan run doesn't hammer one domain twice back to back. */
-  perPageDelayMs: 1_500,
+  /** Extra time for client-rendered pages to finish loading content. */
+  settleTimeoutMs: 6_000,
+  /** Hard stop for one page visit, whatever the page is doing. */
+  pageBudgetMs: 60_000,
+
+  /** Tries per page within one scan. The queue retries whole scans later. */
+  maxAttempts: 2,
+  retryDelayMs: 3_000,
+
+  /** Minimum gap between two visits to the same domain. */
+  perDomainDelayMs: 3_000,
+
+  proxies: (env.SCRAPER_PROXIES ?? "")
+    .split(",")
+    .map((proxy) => proxy.trim())
+    .filter(Boolean),
+  /** How long a proxy is rested after a block or connection failure. */
+  proxyCooldownMs: 10 * 60 * 1000,
+
+  allowPrivateHosts: env.SCRAPER_ALLOW_PRIVATE_HOSTS,
 };

@@ -27,9 +27,7 @@ export default function WebsiteChangeCard({
         onClick={() => setIsExpanded((v) => !v)}
         className="w-full flex items-center gap-4 px-5 py-4 text-left"
       >
-        <Badge tone="amber">
-          {change.pageType === "pricing" ? "Pricing" : "Homepage"}
-        </Badge>
+        <Badge tone="amber">{change.pageType === "pricing" ? "Pricing" : "Homepage"}</Badge>
 
         <div className="min-w-0 flex-1">
           {!hideCompetitor && (
@@ -41,9 +39,7 @@ export default function WebsiteChangeCard({
               {change.competitorName || change.competitorDomain}
             </Link>
           )}
-          <p className="text-sm text-[#E4E2ED] truncate mt-0.5">
-            {change.summary}
-          </p>
+          <p className="text-sm text-[#E4E2ED] truncate mt-0.5">{change.summary}</p>
         </div>
 
         <div className="hidden sm:flex items-center gap-3 shrink-0">

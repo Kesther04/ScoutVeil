@@ -1,20 +1,14 @@
-const DEFAULT_USER_AGENT =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+const PLATFORMS = [
+  "Windows NT 10.0; Win64; x64",
+  "Macintosh; Intel Mac OS X 10_15_7",
+  "X11; Linux x86_64",
+] as const;
 
-const USER_AGENTS: string[] = [
-  DEFAULT_USER_AGENT,
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:124.0) Gecko/20100101 Firefox/124.0",
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.3.1 Safari/605.1.15",
-  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-];
-
-/**
- * Returns a random desktop User-Agent string
- */
-export function getRandomUserAgent(): string {
-  const randomIndex: number = Math.floor(Math.random() * USER_AGENTS.length);
-
-  // DEFAULT_USER_AGENT is a typed 'string' constant, satisfying TypeScript completely
-  return USER_AGENTS[randomIndex] ?? DEFAULT_USER_AGENT;
+/** A desktop Chrome User-Agent on a random platform. The version comes from
+ *  the browser actually running, because a stale or mismatched version (or
+ *  claiming to be Firefox from Chromium) is what bot checks look for. */
+export function getRandomUserAgent(browserVersion: string): string {
+  const major = browserVersion.split(".")[0];
+  const platform = PLATFORMS[Math.floor(Math.random() * PLATFORMS.length)] ?? PLATFORMS[0];
+  return `Mozilla/5.0 (${platform}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
 }

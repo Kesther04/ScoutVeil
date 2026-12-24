@@ -16,9 +16,7 @@ export default function PricingPageSnapshot({
 }: PricingPageSnapshotProps): ReactElement {
   return (
     <div className="flex-1 min-w-0">
-      <p className="text-[10px] font-mono text-[#94A3B8] uppercase tracking-widest mb-2">
-        {label}
-      </p>
+      <p className="text-[10px] font-mono text-[#94A3B8] uppercase tracking-widest mb-2">{label}</p>
       {snapshotUrl ? (
         <a
           href={snapshotUrl}

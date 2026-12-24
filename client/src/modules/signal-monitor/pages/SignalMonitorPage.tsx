@@ -23,11 +23,7 @@ export default function SignalMonitorPage(): ReactElement {
         </Link>
       </div>
 
-      <ChangeHistoryTimeline
-        changes={changes}
-        isLoading={isLoading}
-        error={error}
-      />
+      <ChangeHistoryTimeline changes={changes} isLoading={isLoading} error={error} />
     </div>
   );
 }

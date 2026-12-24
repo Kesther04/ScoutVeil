@@ -2,10 +2,7 @@
 
 export type WebsitePageType = "homepage" | "pricing";
 
-export type DiffLine = {
-  type: "added" | "removed" | "context";
-  text: string;
-};
+import type { DiffLine } from "../../shared/utils/diff";
 
 export type WebsiteChange = {
   id: string;

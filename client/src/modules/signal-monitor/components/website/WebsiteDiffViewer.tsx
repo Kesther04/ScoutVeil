@@ -8,23 +8,15 @@ type WebsiteDiffViewerProps = {
   change: WebsiteChange;
 };
 
-export default function WebsiteDiffViewer({
-  change,
-}: WebsiteDiffViewerProps): ReactElement {
+export default function WebsiteDiffViewer({ change }: WebsiteDiffViewerProps): ReactElement {
   const hasSnapshots = change.beforeSnapshotUrl || change.afterSnapshotUrl;
 
   return (
     <div className="flex flex-col gap-4 pt-1">
       {hasSnapshots && (
         <div className="flex gap-3">
-          <PricingPageSnapshot
-            label="Before"
-            snapshotUrl={change.beforeSnapshotUrl}
-          />
-          <PricingPageSnapshot
-            label="After"
-            snapshotUrl={change.afterSnapshotUrl}
-          />
+          <PricingPageSnapshot label="Before" snapshotUrl={change.beforeSnapshotUrl} />
+          <PricingPageSnapshot label="After" snapshotUrl={change.afterSnapshotUrl} />
         </div>
       )}
 

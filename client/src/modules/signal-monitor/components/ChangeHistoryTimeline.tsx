@@ -22,9 +22,7 @@ export default function ChangeHistoryTimeline({
   if (isLoading) return <Loader label="Loading change history" />;
 
   if (error) {
-    return (
-      <EmptyState icon={Radar} title="Something went wrong" description={error} />
-    );
+    return <EmptyState icon={Radar} title="Something went wrong" description={error} />;
   }
 
   if (changes.length === 0) {
@@ -40,11 +38,7 @@ export default function ChangeHistoryTimeline({
   return (
     <div className="flex flex-col gap-3">
       {changes.map((change) => (
-        <WebsiteChangeCard
-          key={change.id}
-          change={change}
-          hideCompetitor={hideCompetitor}
-        />
+        <WebsiteChangeCard key={change.id} change={change} hideCompetitor={hideCompetitor} />
       ))}
     </div>
   );
