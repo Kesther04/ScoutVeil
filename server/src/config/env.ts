@@ -52,7 +52,11 @@ const envSchema = z
   .superRefine((value, ctx) => {
     if (value.NODE_ENV !== "production") return;
     if (!value.REDIS_URL) {
-      ctx.addIssue({ code: "custom", path: ["REDIS_URL"], message: "REDIS_URL is required in production" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["REDIS_URL"],
+        message: "REDIS_URL is required in production",
+      });
     }
     if (value.SCRAPER_ALLOW_PRIVATE_HOSTS) {
       ctx.addIssue({

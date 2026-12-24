@@ -8,6 +8,7 @@ datasource db {
 generator client {
   provider = "prisma-client-js"
 }
+
 // ──────────────────────────────
 // Enums
 // ──────────────────────────────
@@ -16,6 +17,16 @@ enum Role {
   OWNER
   ADMIN
   MEMBER
+}
+
+enum Plan {
+  FREE
+  PAID
+}
+
+enum CompetitorStatus {
+  ACTIVE
+  PAUSED
 }
 
 enum AuthProvider {
@@ -58,10 +69,30 @@ enum ScanStatus {
 }
 
 // ──────────────────────────────
+// Organizations (tenants)
+// ──────────────────────────────
+
+/// The tenant boundary. Every tenant-owned table carries organizationId, and
+/// every query on those tables must filter by it.
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  plan      Plan     @default(FREE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users       User[]
+  competitors Competitor[]
+
+  @@map("organizations")
+}
+
+// ──────────────────────────────
 // Users
 // ──────────────────────────────
 model User {
   id                String       @id @default(cuid())
+  organizationId    String
   email             String       @unique
   passwordHash      String?
   fullName          String
@@ -74,11 +105,13 @@ model User {
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
 
-  alerts       Alert[]
-  competitors   Competitor[]  
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  alerts         Alert[]
+  competitors    Competitor[]
   refreshTokens  RefreshToken[]
   passwordResets PasswordReset[]
 
+  @@index([organizationId])
   @@map("users")
 }
 
@@ -89,6 +122,10 @@ model RefreshToken {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   revokedAt DateTime?
+  /// Set (with revokedAt) when the token was swapped for a new one by a normal
+  /// refresh, as opposed to a logout. Lets two tabs refreshing at the same
+  /// moment succeed without being mistaken for token theft.
+  rotatedAt DateTime?
   createdAt DateTime  @default(now())
 
   @@index([userId])
@@ -96,14 +133,14 @@ model RefreshToken {
 }
 
 model PasswordReset {
-  id            String    @id @default(cuid())
-  tokenHash     String    @unique
-  userId        String
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt     DateTime
-  usedAt        DateTime?
-  createdAt     DateTime  @default(now())
-  
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
   @@index([userId])
   @@map("password_resets")
 }
@@ -113,28 +150,34 @@ model PasswordReset {
 // ──────────────────────────────
 
 model Competitor {
-  id             String   @id @default(cuid())
-  userId         String
+  id             String           @id @default(cuid())
+  organizationId String
+  /// Who added it. The competitor belongs to the organization, so it
+  /// outlives the user.
+  userId         String?
   name           String
   domain         String
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  status         CompetitorStatus @default(ACTIVE)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
 
-  websiteSnapshots  WebsiteSnapshot[]
-  jobPostings       JobPosting[]
-  reviews           Review[]
-  socialPosts       SocialPost[]
-  companySignals    CompanySignal[]
-  changeLogs        ChangeLog[]
+  websiteSnapshots WebsiteSnapshot[]
+  websiteDiffs     WebsiteDiff[]
+  jobPostings      JobPosting[]
+  reviews          Review[]
+  socialPosts      SocialPost[]
+  companySignals   CompanySignal[]
+  signals          Signal[]
 
-  subdomains  Subdomain[]
-  dnsRecords  DnsRecord[]
-  techStacks  TechStackEntry[]
-  whoisRecords WhoisRecord[]
+  subdomains       Subdomain[]
+  dnsRecords       DnsRecord[]
+  techStacks       TechStackEntry[]
+  whoisRecords     WhoisRecord[]
   waybackSnapshots WaybackSnapshot[]
-  sslCertificates SslCertificate[]
+  sslCertificates  SslCertificate[]
 
   digests         Digest[]
   threatScores    ThreatScore[]
@@ -142,9 +185,9 @@ model Competitor {
   recommendations Recommendation[]
   alerts          Alert[]
 
-  @@unique([userId, domain])
+  @@unique([organizationId, domain])
+  @@unique([id, organizationId]) // target of the tenant-safe composite foreign keys
   @@index([userId])
-
   @@map("competitors")
 }
 
@@ -153,19 +196,46 @@ model Competitor {
 // ──────────────────────────────
 
 model WebsiteSnapshot {
-  id           String   @id @default(cuid())
-  competitorId String
-  pageType     String   // "homepage" | "pricing" | "blog" etc
-  url          String
-  contentHash  String
-  rawContent   String   @db.Text
-  diffSummary  String?  @db.Text
-  scannedAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  competitorId   String
+  organizationId String
+  pageType       String // "homepage" | "pricing" | "blog" etc
+  url            String
+  contentHash    String
+  rawContent     String   @db.Text
+  /// Legacy: diffs now live in WebsiteDiff. Kept so old rows stay readable.
+  diffSummary    String?  @db.Text
+  scannedAt      DateTime @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor    @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  diffsFrom  WebsiteDiff[] @relation("diffBefore")
+  diffsTo    WebsiteDiff[] @relation("diffAfter")
 
-  @@index([competitorId, pageType])
+  @@index([competitorId, pageType, scannedAt])
+  @@index([organizationId])
   @@map("website_snapshots")
+}
+
+/// The line-level difference between two consecutive snapshots of one page.
+model WebsiteDiff {
+  id               String   @id @default(cuid())
+  competitorId     String
+  organizationId   String
+  pageType         String
+  beforeSnapshotId String?
+  afterSnapshotId  String
+  addedCount       Int
+  removedCount     Int
+  lines            Json // DiffLine[]
+  createdAt        DateTime @default(now())
+
+  competitor     Competitor       @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  beforeSnapshot WebsiteSnapshot? @relation("diffBefore", fields: [beforeSnapshotId], references: [id], onDelete: SetNull)
+  afterSnapshot  WebsiteSnapshot  @relation("diffAfter", fields: [afterSnapshotId], references: [id], onDelete: Cascade)
+
+  @@index([competitorId, createdAt])
+  @@index([organizationId])
+  @@map("website_diffs")
 }
 
 // ──────────────────────────────
@@ -173,18 +243,20 @@ model WebsiteSnapshot {
 // ──────────────────────────────
 
 model JobPosting {
-  id           String   @id @default(cuid())
-  competitorId String
-  title        String
-  department   String?
-  location     String?
-  url          String
-  postedAt     DateTime?
-  scannedAt    DateTime @default(now())
+  id             String    @id @default(cuid())
+  competitorId   String
+  organizationId String
+  title          String
+  department     String?
+  location       String?
+  url            String
+  postedAt       DateTime?
+  scannedAt      DateTime  @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([competitorId, department])
+  @@index([organizationId])
   @@map("job_postings")
 }
 
@@ -193,18 +265,20 @@ model JobPosting {
 // ──────────────────────────────
 
 model Review {
-  id            String   @id @default(cuid())
-  competitorId  String
-  source        String   // "g2" | "capterra" | "trustpilot"
-  rating        Float?
+  id             String    @id @default(cuid())
+  competitorId   String
+  organizationId String
+  source         String // "g2" | "capterra" | "trustpilot"
+  rating         Float?
   sentimentScore Float?
-  content       String   @db.Text
-  reviewedAt    DateTime?
-  scannedAt     DateTime @default(now())
+  content        String    @db.Text
+  reviewedAt     DateTime?
+  scannedAt      DateTime  @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([competitorId, source])
+  @@index([organizationId])
   @@map("reviews")
 }
 
@@ -213,17 +287,19 @@ model Review {
 // ──────────────────────────────
 
 model SocialPost {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   competitorId   String
-  platform       String   // "linkedin" | "x"
-  content        String   @db.Text
-  narrativeShift String?  @db.Text
+  organizationId String
+  platform       String // "linkedin" | "x"
+  content        String    @db.Text
+  narrativeShift String?   @db.Text
   postedAt       DateTime?
-  scannedAt      DateTime @default(now())
+  scannedAt      DateTime  @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([competitorId, platform])
+  @@index([organizationId])
   @@map("social_posts")
 }
 
@@ -232,37 +308,56 @@ model SocialPost {
 // ──────────────────────────────
 
 model CompanySignal {
-  id           String   @id @default(cuid())
-  competitorId String
-  type         String   // "funding" | "press" | "exec_change"
-  title        String
-  detail       String?  @db.Text
-  sourceUrl    String?
-  occurredAt   DateTime?
-  scannedAt    DateTime @default(now())
+  id             String    @id @default(cuid())
+  competitorId   String
+  organizationId String
+  type           String // "funding" | "press" | "exec_change"
+  title          String
+  detail         String?   @db.Text
+  sourceUrl      String?
+  occurredAt     DateTime?
+  scannedAt      DateTime  @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([competitorId, type])
+  @@index([organizationId])
   @@map("company_signals")
 }
 
 // ──────────────────────────────
-// Signal Monitor: Unified Change Log
+// Unified signal log
 // ──────────────────────────────
 
-model ChangeLog {
-  id           String     @id @default(cuid())
-  competitorId String
-  signalType   SignalType
-  summary      String     @db.Text
-  sourceRef    String?    // id of the originating record (website snapshot, job posting, etc)
-  createdAt    DateTime   @default(now())
+/// The single timestamped evidence log. Every detection from any source
+/// (website, jobs, DNS, ...) is written here, and everything downstream
+/// (threat scores, digests, alerts) reads from here. Source-specific detail
+/// stays in its own table, referenced by sourceTable + sourceRef.
+model Signal {
+  id             String      @id @default(cuid())
+  competitorId   String
+  organizationId String
+  signalType     SignalType
+  severity       ThreatLevel @default(LOW)
+  summary        String      @db.Text
+  /// Small structured facts about the detection, e.g. { "pageType": "pricing" }
+  evidence       Json?
+  sourceUrl      String?
+  sourceTable    String? // "website_diffs" | "job_postings" | ...
+  sourceRef      String? // id of the row in sourceTable
+  /// Stable identity of the detection, so a retried job can't log it twice.
+  dedupeKey      String?
+  /// When the change was observed. createdAt is when the row was written.
+  detectedAt     DateTime    @default(now())
+  createdAt      DateTime    @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
-  @@index([competitorId, signalType])
-  @@map("change_logs")
+  @@unique([competitorId, dedupeKey])
+  @@index([organizationId, detectedAt])
+  @@index([competitorId, detectedAt])
+  @@index([competitorId, signalType, detectedAt])
+  @@map("signals")
 }
 
 // ──────────────────────────────
@@ -270,16 +365,18 @@ model ChangeLog {
 // ──────────────────────────────
 
 model Subdomain {
-  id           String   @id @default(cuid())
-  competitorId String
-  hostname     String
-  firstSeenAt  DateTime @default(now())
-  lastSeenAt   DateTime @updatedAt
-  active       Boolean  @default(true)
+  id             String   @id @default(cuid())
+  competitorId   String
+  organizationId String
+  hostname       String
+  firstSeenAt    DateTime @default(now())
+  lastSeenAt     DateTime @updatedAt
+  active         Boolean  @default(true)
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@unique([competitorId, hostname])
+  @@index([organizationId])
   @@map("subdomains")
 }
 
@@ -288,15 +385,17 @@ model Subdomain {
 // ──────────────────────────────
 
 model DnsRecord {
-  id           String   @id @default(cuid())
-  competitorId String
-  recordType   String   // "A" | "MX" | "NS" | "TXT" etc
-  value        String
-  changedAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  competitorId   String
+  organizationId String
+  recordType     String // "A" | "MX" | "NS" | "TXT" etc
+  value          String
+  changedAt      DateTime @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([competitorId, recordType])
+  @@index([organizationId])
   @@map("dns_records")
 }
 
@@ -305,16 +404,18 @@ model DnsRecord {
 // ──────────────────────────────
 
 model TechStackEntry {
-  id           String   @id @default(cuid())
-  competitorId String
-  technology   String
-  category     String?  // "analytics" | "cms" | "payments" etc
-  detectedAt   DateTime @default(now())
-  removedAt    DateTime?
+  id             String    @id @default(cuid())
+  competitorId   String
+  organizationId String
+  technology     String
+  category       String? // "analytics" | "cms" | "payments" etc
+  detectedAt     DateTime  @default(now())
+  removedAt      DateTime?
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([competitorId, category])
+  @@index([organizationId])
   @@map("tech_stack_entries")
 }
 
@@ -323,17 +424,19 @@ model TechStackEntry {
 // ──────────────────────────────
 
 model WhoisRecord {
-  id           String   @id @default(cuid())
-  competitorId String
-  registrar    String?
-  registrantOrg String?
-  expiresAt    DateTime?
-  rawData      Json?
-  checkedAt    DateTime @default(now())
+  id             String    @id @default(cuid())
+  competitorId   String
+  organizationId String
+  registrar      String?
+  registrantOrg  String?
+  expiresAt      DateTime?
+  rawData        Json?
+  checkedAt      DateTime  @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([competitorId])
+  @@index([organizationId])
   @@map("whois_records")
 }
 
@@ -342,16 +445,18 @@ model WhoisRecord {
 // ──────────────────────────────
 
 model WaybackSnapshot {
-  id           String   @id @default(cuid())
-  competitorId String
-  snapshotUrl  String
-  capturedAt   DateTime
-  diffSummary  String?  @db.Text
-  scannedAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  competitorId   String
+  organizationId String
+  snapshotUrl    String
+  capturedAt     DateTime
+  diffSummary    String?  @db.Text
+  scannedAt      DateTime @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([competitorId])
+  @@index([organizationId])
   @@map("wayback_snapshots")
 }
 
@@ -360,18 +465,20 @@ model WaybackSnapshot {
 // ──────────────────────────────
 
 model SslCertificate {
-  id           String   @id @default(cuid())
-  competitorId String
-  issuer       String?
-  subject      String?
-  issuedAt     DateTime?
-  expiresAt    DateTime?
-  fingerprint  String?
-  detectedAt   DateTime @default(now())
+  id             String    @id @default(cuid())
+  competitorId   String
+  organizationId String
+  issuer         String?
+  subject        String?
+  issuedAt       DateTime?
+  expiresAt      DateTime?
+  fingerprint    String?
+  detectedAt     DateTime  @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([competitorId])
+  @@index([organizationId])
   @@map("ssl_certificates")
 }
 
@@ -380,17 +487,19 @@ model SslCertificate {
 // ──────────────────────────────
 
 model Digest {
-  id           String   @id @default(cuid())
-  competitorId String
-  summary      String   @db.Text
-  rawAiOutput  Json?
-  periodStart  DateTime
-  periodEnd    DateTime
-  createdAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  competitorId   String
+  organizationId String
+  summary        String   @db.Text
+  rawAiOutput    Json?
+  periodStart    DateTime
+  periodEnd      DateTime
+  createdAt      DateTime @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([competitorId])
+  @@index([organizationId])
   @@map("digests")
 }
 
@@ -399,17 +508,21 @@ model Digest {
 // ──────────────────────────────
 
 model ThreatScore {
-  id           String      @id @default(cuid())
-  competitorId String
-  score        Float
-  level        ThreatLevel
-  velocity     Float?
-  category     String?
-  computedAt   DateTime    @default(now())
+  id             String      @id @default(cuid())
+  competitorId   String
+  organizationId String
+  score          Float
+  level          ThreatLevel
+  velocity       Float?
+  category       String?
+  recency        Float?
+  reasoning      String?     @db.Text // plain-language explanation shown next to the score
+  computedAt     DateTime    @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([competitorId, computedAt])
+  @@index([organizationId])
   @@map("threat_scores")
 }
 
@@ -418,16 +531,18 @@ model ThreatScore {
 // ──────────────────────────────
 
 model Narrative {
-  id             String   @id @default(cuid())
-  competitorId   String
-  title          String
-  description    String   @db.Text
-  linkedSignalIds String[] // ids of ChangeLog entries tied to this narrative
-  createdAt      DateTime @default(now())
+  id              String   @id @default(cuid())
+  competitorId    String
+  organizationId  String
+  title           String
+  description     String   @db.Text
+  linkedSignalIds String[] // ids of Signal entries tied to this narrative
+  createdAt       DateTime @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([competitorId])
+  @@index([organizationId])
   @@map("narratives")
 }
 
@@ -436,16 +551,18 @@ model Narrative {
 // ──────────────────────────────
 
 model Recommendation {
-  id           String   @id @default(cuid())
-  competitorId String
-  title        String
-  detail       String   @db.Text
-  actioned     Boolean  @default(false)
-  createdAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  competitorId   String
+  organizationId String
+  title          String
+  detail         String   @db.Text
+  actioned       Boolean  @default(false)
+  createdAt      DateTime @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([competitorId])
+  @@index([organizationId])
   @@map("recommendations")
 }
 
@@ -454,21 +571,23 @@ model Recommendation {
 // ──────────────────────────────
 
 model Alert {
-  id           String       @id @default(cuid())
-  competitorId String
-  userId       String
-  channel      AlertChannel
-  title        String
-  message      String       @db.Text
-  read         Boolean      @default(false)
-  sentAt       DateTime?
-  createdAt    DateTime     @default(now())
+  id             String       @id @default(cuid())
+  competitorId   String
+  organizationId String
+  userId         String
+  channel        AlertChannel
+  title          String
+  message        String       @db.Text
+  read           Boolean      @default(false)
+  sentAt         DateTime?
+  createdAt      DateTime     @default(now())
 
-  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([competitorId])
   @@index([userId])
+  @@index([organizationId])
   @@map("alerts")
 }
 
@@ -476,15 +595,23 @@ model Alert {
 // Infrastructure: Scan Runs (for queues/jobs tracking)
 // ──────────────────────────────
 
+/// One row per queued scan. The row id doubles as the BullMQ job id.
+/// organizationId is null only on rows whose competitor was already deleted
+/// when tenancy was introduced.
 model ScanRun {
-  id           String     @id @default(cuid())
-  competitorId String?
-  jobName      String     // "website-scan" | "job-posting-scan" | etc
-  status       ScanStatus @default(PENDING)
-  startedAt    DateTime   @default(now())
-  finishedAt   DateTime?
-  errorMessage String?    @db.Text
+  id             String     @id @default(cuid())
+  organizationId String?
+  competitorId   String?
+  jobName        String // "website-scan" | "job-posting-scan" | etc
+  status         ScanStatus @default(PENDING)
+  attempts       Int        @default(0)
+  startedAt      DateTime   @default(now()) // when queued, then when picked up
+  finishedAt     DateTime?
+  errorMessage   String?    @db.Text
+  details        Json? // per-page outcome
 
   @@index([jobName, status])
+  @@index([competitorId, jobName, startedAt])
+  @@index([organizationId])
   @@map("scan_runs")
 }
