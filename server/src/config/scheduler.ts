@@ -1,20 +1,27 @@
-// src/config/scheduler.ts
-import cron from "node-cron";
+import type { Worker } from "bullmq";
+import { runSchedulerSweep } from "../infrastructure/jobs/scan-scheduler.job";
+import { defineQueue } from "../infrastructure/queues/connection";
+import { createWorker } from "../infrastructure/queues/workers";
+import { SCHEDULER_SWEEP_MS } from "../shared/constants/scanIntervals";
 import { logger } from "../shared/utils/logger";
-import { runWebsiteScanJob } from "../infrastructure/jobs/website-scan.job";
 
-/** Daily website scan, 06:00 server time. v1 has exactly one scheduled
- *  job — more signal types get their own cron lines here as they ship,
- *  no need for a queue until there's real volume. */
-export function initScheduler(): void {
-  cron.schedule("0 6 * * *", async () => {
-    logger.info("Scheduled website scan starting");
-    try {
-      await runWebsiteScanJob();
-    } catch (error) {
-      logger.error("Scheduled website scan failed", { error });
-    }
-  });
+const QUEUE_NAME = "scan-scheduler";
+const getSchedulerQueue = defineQueue<Record<string, never>>(QUEUE_NAME);
 
-  logger.info("Scheduler initialized — website scan runs daily at 06:00");
+/** Repeats the scheduler sweep through BullMQ rather than a local timer, so
+ *  with several server instances each sweep still runs exactly once. */
+export function initScheduler(): Worker {
+  const worker = createWorker(QUEUE_NAME, runSchedulerSweep, { concurrency: 1 });
+  worker.on("failed", (_job, error) => logger.error("Scheduler sweep failed", { error }));
+
+  getSchedulerQueue()
+    .upsertJobScheduler(
+      "sweep",
+      { every: SCHEDULER_SWEEP_MS },
+      { name: "sweep", opts: { attempts: 1, removeOnComplete: 20, removeOnFail: 20 } }
+    )
+    .then(() => logger.info("Scan scheduler ready"))
+    .catch((error) => logger.error("Couldn't start the scan scheduler", { error }));
+
+  return worker;
 }

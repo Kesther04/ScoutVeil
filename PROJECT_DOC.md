@@ -193,6 +193,7 @@ BACKEND STRUCTURE
 └── src/
     │
     ├── server.ts                                # bootstrap only (listen)
+    ├── worker.ts                                # queue workers without the API
     ├── app.ts                                   # express setup
     |
     ├── modules/
@@ -418,6 +419,9 @@ BACKEND STRUCTURE
     │   │   └── digest.queue.ts
     │   │
     │   ├── jobs/
+    │   │   ├── index.ts                                      # which scans exist
+    │   │   ├── scan-runner.ts                                # runs a scan, tracks its ScanRun
+    │   │   ├── scan-scheduler.job.ts                         # queues due scans, closes stuck ones
     │   │   ├── website-scan.job.ts                          # scheduled scrape+diff
     │   │   ├── job-posting-scan.job.ts
     │   │   ├── review-scan.job.ts
@@ -428,11 +432,18 @@ BACKEND STRUCTURE
     │   │   ├── threat-score.job.ts                          # recalculates scores
     │   │   └── weekly-digest.job.ts                          # generates + sends digest
     │   │
+    │   ├── scraper/
+    │   │   ├── page-fetcher.ts                               # shared page loading, retries, failure reasons
+    │   │   ├── domain-limiter.ts                             # per-domain rate limit
+    │   │   └── url-guard.ts                                  # blocks private addresses
+    │   │
     │   ├── proxy/
     │   │   └── proxy-rotator.ts                              # for scraping reliability
     │   │
     │   └── events/
     │       ├── competitor.events.ts
+    │       ├── event-channel.ts
+    │       ├── subscribers.ts                                # who reacts to what
     │       ├── signal.events.ts                              # signal detected
     │       └── alert.events.ts                                # high-priority alert fired
     │

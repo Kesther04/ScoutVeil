@@ -1,4 +1,5 @@
 import type { WebsiteDiff } from "@prisma/client";
+import { signalDetected } from "../../../infrastructure/events/signal.events";
 import { AppError } from "../../../shared/utils/appError";
 import { condenseDiff, normalizeText, type DiffLine } from "../../../shared/utils/diff";
 import type { WebsitePageType } from "../../../shared/utils/domainParser";
@@ -48,7 +49,7 @@ async function scanPage(
   const detected = previous ? detectChange(pageType, previous.rawContent, text) : null;
   if (previous && !detected) return "unchanged";
 
-  await websiteRepository.saveSnapshot({
+  const signal = await websiteRepository.saveSnapshot({
     target,
     pageType,
     url: page.finalUrl,
@@ -56,6 +57,7 @@ async function scanPage(
     text,
     change: previous && detected ? { previousSnapshotId: previous.id, detected } : null,
   });
+  if (signal) signalDetected.emit(signal);
   return detected ? "changed" : "baseline";
 }
 

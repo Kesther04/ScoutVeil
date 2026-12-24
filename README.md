@@ -33,7 +33,48 @@ competitors. ScoutVeil closes that gap automatically.
 - PostgreSQL
 - Prisma ORM
 - Playwright (website scraping/diffing)
+- Redis + BullMQ (scan queues and scheduling)
 - Anthropic API (AI digest generation)
+
+## Running It Locally
+
+Needs Node 22 and Docker.
+
+```bash
+docker compose up -d                 # Postgres on 5433, Redis on 6380
+
+cd server
+npm install
+cp .env.example .env                 # then fill in the JWT secrets and Google client ID
+npm run db:migrate
+npx prisma generate
+npm run scraper:install              # Chromium for the scraper
+npm run db:seed                      # optional demo data, prints a login
+npm run dev
+
+cd ../client
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Useful server commands:
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Test suite, against the Docker Postgres and Redis |
+| `npm run queues:status` | Queue sizes, stuck scans and recent failures |
+| `npm run scraper:check` | Tries the scraper on five real sites. Pass domains to try your own |
+| `npm run worker` | Runs scans in their own process. Set `RUN_WORKERS=false` on the API |
+
+### Adding a new scan type
+
+1. Write the job in `server/src/infrastructure/jobs/`, and record what it finds
+   with `changelogRepository.record` so it lands in the shared `signals` table.
+2. Register it in `server/src/infrastructure/jobs/index.ts`.
+
+It then gets a worker, runs on its interval from `scanIntervals.ts`, and runs
+immediately for new competitors.
 
 ## Built By
 

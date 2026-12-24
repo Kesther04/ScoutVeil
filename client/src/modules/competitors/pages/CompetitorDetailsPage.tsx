@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useEffect, type ReactElement } from "react";
 import { Radar } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import EmptyState from "../../../shared/components/EmptyState";
@@ -8,6 +8,9 @@ import { useWebsiteChanges } from "../../signal-monitor/hooks/useWebsiteChanges"
 import CompetitorDetailsHeader from "../components/CompetitorDetailsHeader";
 import { useCompetitor } from "../hooks/useCompetitor";
 import { useCompetitors } from "../hooks/useCompetitors";
+import { isScanning } from "../scanStatus";
+
+const POLL_MS = 5_000;
 
 export default function CompetitorDetailsPage(): ReactElement {
   const { competitorId = "" } = useParams<{ competitorId: string }>();
@@ -18,7 +21,20 @@ export default function CompetitorDetailsPage(): ReactElement {
     changes,
     isLoading: isLoadingChanges,
     error: changesError,
+    refetch: refetchChanges,
   } = useWebsiteChanges({ competitorId });
+
+  // While a scan is on its way, keep checking so its result appears by itself.
+  const isWaitingForScan =
+    competitor?.status === "active" && (!competitor.lastScan || isScanning(competitor));
+  useEffect(() => {
+    if (!isWaitingForScan) return;
+    const timer = setInterval(() => {
+      refetch();
+      refetchChanges();
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [isWaitingForScan, refetch, refetchChanges]);
 
   if (isLoading) return <Loader label="Loading competitor" fullHeight />;
 

@@ -12,6 +12,7 @@ export const scraperConfig = {
     // gets its own short-lived browser.
     ...(env.SCRAPER_LOW_MEMORY ? ["--no-zygote", "--single-process"] : []),
   ],
+  concurrency: env.SCRAPER_CONCURRENCY,
   launchTimeoutMs: 20_000,
   navigationTimeoutMs: 20_000,
   /** Extra time for client-rendered pages to finish loading content. */

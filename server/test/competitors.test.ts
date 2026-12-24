@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
-import { after, before, mock, test } from "node:test";
+import { after, before, test } from "node:test";
 import { prisma } from "../src/shared/database";
-import { websiteService } from "../src/modules/signal-monitor/website/website.service";
 import { startApp, type Session } from "./helpers";
 
 let app: Awaited<ReturnType<typeof startApp>>;
 before(async () => {
-  mock.method(websiteService, "scanCompetitor", async () => []);
   app = await startApp();
 });
 after(() => app.close());

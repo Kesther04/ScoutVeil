@@ -7,6 +7,7 @@ import Badge from "../../../shared/components/Badge";
 import Button from "../../../shared/components/Button";
 import Modal from "../../../shared/components/Modal";
 import { formatDate } from "../../../shared/utils/formatDate";
+import { describeLastScan, listScanProblems } from "../scanStatus";
 import type { Competitor } from "../types";
 
 type CompetitorDetailsHeaderProps = {
@@ -59,7 +60,8 @@ export default function CompetitorDetailsHeader({
             </Badge>
           </div>
           <p className="text-sm text-[#94A3B8] mt-0.5">
-            {competitor.domain} · added {formatDate(competitor.addedAt)}
+            {competitor.domain} · added {formatDate(competitor.addedAt)} ·{" "}
+            {describeLastScan(competitor)}
           </p>
         </div>
 
@@ -84,6 +86,12 @@ export default function CompetitorDetailsHeader({
           </Button>
         </div>
       </div>
+
+      {listScanProblems(competitor).map((problem) => (
+        <p key={problem} className="text-xs text-[#E8C24A]">
+          {problem}
+        </p>
+      ))}
 
       {error && !isConfirmingRemoval && <p className="text-xs text-[#E85A4A]">{error}</p>}
 

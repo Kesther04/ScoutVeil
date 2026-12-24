@@ -5,8 +5,10 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "dev:worker": "ts-node-dev --respawn --transpile-only src/worker.ts",
     "build": "prisma generate && tsc",
     "start": "node dist/server.js",
+    "worker": "node dist/worker.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "node test/run.mjs",
@@ -14,7 +16,8 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "scraper:install": "node -r dotenv/config node_modules/playwright/cli.js install --only-shell chromium",
-    "scraper:check": "ts-node --transpile-only src/scripts/scraper-check.ts"
+    "scraper:check": "ts-node --transpile-only src/scripts/scraper-check.ts",
+    "queues:status": "ts-node --transpile-only src/scripts/queue-status.ts"
   },
   "keywords": [],
   "author": "",
@@ -36,7 +39,6 @@
     "helmet": "^8.2.0",
     "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.3",
-    "node-cron": "^4.6.0",
     "playwright": "^1.61.1",
     "ws": "^8.21.1",
     "zod": "^4.4.3"

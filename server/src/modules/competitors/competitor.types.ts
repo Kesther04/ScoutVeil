@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import type { PageScanResult } from "../signal-monitor/website/website.types";
 import type { WebsitePageType } from "../../shared/utils/domainParser";
 
 export interface CreateCompetitorInput {
@@ -13,6 +14,14 @@ export interface UpdateCompetitorInput {
   status?: CompetitorStatusDTO;
 }
 
+/** The most recent scan, so the UI can say "checking now" or explain why a
+ *  site shows no changes. */
+export interface LastScanDTO {
+  status: "queued" | "running" | "success" | "failed";
+  at: string;
+  pages: PageScanResult[];
+}
+
 /** Exactly what the frontend's `Competitor` type expects. */
 export interface CompetitorDTO {
   id: string;
@@ -23,6 +32,7 @@ export interface CompetitorDTO {
   lastChangeAt: string | null;
   lastChangeSummary: string | null;
   lastChangePageType: WebsitePageType | null;
+  lastScan: LastScanDTO | null;
 }
 
 export interface DashboardSummaryDTO {

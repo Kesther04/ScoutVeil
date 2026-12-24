@@ -1,16 +1,18 @@
+import type { ScanRun } from "@prisma/client";
+import { competitorCreated } from "../../infrastructure/events/competitor.events";
 import { COMPETITOR_LIMITS } from "../../shared/constants/planLimits";
 import { AppError } from "../../shared/utils/appError";
 import type { TenantContext } from "../../shared/utils/auth";
 import type { WebsitePageType } from "../../shared/utils/domainParser";
-import { logger } from "../../shared/utils/logger";
 import { websiteRepository } from "../signal-monitor/website/website.repository";
-import { websiteService } from "../signal-monitor/website/website.service";
+import type { PageScanResult } from "../signal-monitor/website/website.types";
 import { competitorRepository } from "./competitor.repository";
 import type {
   CompetitorDTO,
   CompetitorWithLatestChange,
   CreateCompetitorInput,
   DashboardSummaryDTO,
+  LastScanDTO,
   UpdateCompetitorInput,
 } from "./competitor.types";
 
@@ -43,22 +45,19 @@ export const competitorService = {
       );
     }
 
-    // Not awaited: the first scan takes a while and the competitor exists
-    // whether or not it succeeds.
-    websiteService.scanCompetitor(result.competitor).catch((error) => {
-      logger.error("First scan failed", { competitorId: result.competitor.id, error });
-    });
+    competitorCreated.emit({ competitorId: result.competitor.id, organizationId });
     return this.getCompetitorById(result.competitor.id, organizationId);
   },
 
   async listCompetitors(organizationId: string): Promise<CompetitorDTO[]> {
-    return (await competitorRepository.list(organizationId)).map(toCompetitorDTO);
+    return attachLastScans(await competitorRepository.list(organizationId));
   },
 
   async getCompetitorById(id: string, organizationId: string): Promise<CompetitorDTO> {
     const competitor = await competitorRepository.findById(id, organizationId);
-    if (!competitor) throw new AppError("Competitor not found.", 404);
-    return toCompetitorDTO(competitor);
+    const [dto] = competitor ? await attachLastScans([competitor]) : [];
+    if (!dto) throw new AppError("Competitor not found.", 404);
+    return dto;
   },
 
   async updateCompetitor(
@@ -87,7 +86,36 @@ export const competitorService = {
   },
 };
 
-function toCompetitorDTO(competitor: CompetitorWithLatestChange): CompetitorDTO {
+async function attachLastScans(
+  competitors: CompetitorWithLatestChange[]
+): Promise<CompetitorDTO[]> {
+  const runs = await competitorRepository.latestWebsiteScans(competitors.map(({ id }) => id));
+  const runByCompetitor = new Map(runs.map((run) => [run.competitorId, run]));
+  return competitors.map((competitor) =>
+    toCompetitorDTO(competitor, runByCompetitor.get(competitor.id))
+  );
+}
+
+const SCAN_STATUS = {
+  PENDING: "queued",
+  RUNNING: "running",
+  SUCCESS: "success",
+  FAILED: "failed",
+} as const;
+
+function toLastScan(run: ScanRun): LastScanDTO {
+  return {
+    status: SCAN_STATUS[run.status],
+    at: (run.finishedAt ?? run.startedAt).toISOString(),
+    // Only per-page outcomes. errorMessage can hold internal details.
+    pages: (run.details as PageScanResult[] | null) ?? [],
+  };
+}
+
+function toCompetitorDTO(
+  competitor: CompetitorWithLatestChange,
+  lastScan: ScanRun | undefined
+): CompetitorDTO {
   const latest = competitor.signals[0];
   const evidence = latest?.evidence as { pageType?: WebsitePageType } | null | undefined;
 
@@ -100,5 +128,6 @@ function toCompetitorDTO(competitor: CompetitorWithLatestChange): CompetitorDTO 
     lastChangeAt: latest?.detectedAt.toISOString() ?? null,
     lastChangeSummary: latest?.summary ?? null,
     lastChangePageType: evidence?.pageType ?? null,
+    lastScan: lastScan ? toLastScan(lastScan) : null,
   };
 }

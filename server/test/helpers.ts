@@ -43,12 +43,15 @@ export async function startApp() {
     };
   }
 
+  const organizationIds: string[] = [];
+
   async function register(companyName = "Test Co"): Promise<Session> {
     const email = `${randomUUID()}@test.example`;
     const response = await request("POST", "/auth/register", {
       body: { fullName: "Test User", companyName, email, password: "password123" },
     });
     const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+    organizationIds.push(user.organizationId);
     return {
       token: response.body.tokens.accessToken,
       cookies: response.cookies,
@@ -61,6 +64,8 @@ export async function startApp() {
   async function close() {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
+    // Everything a test creates hangs off an organization it registered.
+    await prisma.organization.deleteMany({ where: { id: { in: organizationIds } } });
     await prisma.$disconnect();
   }
 

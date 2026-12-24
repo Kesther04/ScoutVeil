@@ -21,7 +21,13 @@ export function useAsyncData<T>(load: () => Promise<T>, errorMessage: string) {
         if (isCurrent) setResult({ source: load, data, error: null });
       },
       () => {
-        if (isCurrent) setResult({ source: load, data: null, error: errorMessage });
+        if (!isCurrent) return;
+        // A failed refetch keeps what's already on screen.
+        setResult((previous) =>
+          previous?.source === load && previous.data !== null
+            ? previous
+            : { source: load, data: null, error: errorMessage }
+        );
       }
     );
     return () => {

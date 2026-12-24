@@ -1,4 +1,4 @@
-import type { Competitor, CompetitorStatus, Prisma } from "@prisma/client";
+import type { Competitor, CompetitorStatus, Prisma, ScanRun } from "@prisma/client";
 import { prisma } from "../../shared/database";
 import { withLatestChange, type CompetitorWithLatestChange } from "./competitor.types";
 
@@ -42,6 +42,16 @@ export const competitorRepository = {
     return prisma.competitor.findFirst({
       where: { id, organizationId },
       include: withLatestChange,
+    });
+  },
+
+  /** The newest website scan for each of these competitors. */
+  latestWebsiteScans(competitorIds: string[]): Promise<ScanRun[]> {
+    if (competitorIds.length === 0) return Promise.resolve([]);
+    return prisma.scanRun.findMany({
+      where: { competitorId: { in: competitorIds }, jobName: "website-scan" },
+      orderBy: [{ competitorId: "asc" }, { startedAt: "desc" }],
+      distinct: ["competitorId"],
     });
   },
 

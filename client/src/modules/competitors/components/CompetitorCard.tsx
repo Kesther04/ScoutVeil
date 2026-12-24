@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Globe, MoreHorizontal } from "lucide-react";
 import Badge from "../../../shared/components/Badge";
 import { formatRelativeDate } from "../../../shared/utils/formatDate";
+import { describeLastScan } from "../scanStatus";
 import type { Competitor } from "../types";
 
 type CompetitorCardProps = {
@@ -50,7 +51,7 @@ export default function CompetitorCard({ competitor }: CompetitorCardProps): Rea
             </p>
           </>
         ) : (
-          <span className="text-xs text-[#565A72] font-mono">No changes detected yet</span>
+          <span className="text-xs text-[#565A72] font-mono">{describeLastScan(competitor)}</span>
         )}
       </div>
 
