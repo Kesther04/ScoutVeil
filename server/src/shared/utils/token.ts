@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import jwt, { type SignOptions } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 import { env } from "../../config/env";
 
 export interface AccessTokenPayload {
@@ -11,7 +11,7 @@ export interface AccessTokenPayload {
 /** Short-lived JWT carried on every request to identify the user. */
 export function signAccessToken(payload: AccessTokenPayload): string {
   return jwt.sign(payload, env.JWT_ACCESS_SECRET, {
-    expiresIn: (env.ACCESS_TOKEN_TTL ?? "15m") as NonNullable<SignOptions["expiresIn"]>, // Type assertion on expiresIn because zod coerces to number, but SignOptions expects string | number
+    expiresIn: env.ACCESS_TOKEN_TTL * 60, // jsonwebtoken reads a number as seconds
   });
 }
 

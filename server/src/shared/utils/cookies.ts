@@ -4,26 +4,23 @@ import { env } from "../../config/env";
 const ACCESS_COOKIE = "accessToken";
 const REFRESH_COOKIE = "refreshToken";
 
-// const baseOptions = {
-//   httpOnly: true,
-//   secure: env.COOKIE_SECURE,
-//   sameSite: "lax" as const,
-//   domain: env.COOKIE_DOMAIN,
-//   path: "/",
-// };
+/** Deployed, the client and API live on different sites, which needs
+ *  SameSite=None, and browsers only accept that together with Secure. Local
+ *  development over plain http is same-site, so Lax works there. */
+const secure =
+  env.COOKIE_SECURE || env.NODE_ENV === "production" || env.FRONTEND_URL.startsWith("https://");
 
 const baseOptions = {
   httpOnly: true,
-  secure: env.COOKIE_SECURE,
-  sameSite: "none" as const,
-  domain: undefined,
+  secure,
+  sameSite: secure ? ("none" as const) : ("lax" as const),
   path: "/",
 };
 
 export function setAccessCookie(res: Response, token: string) {
   res.cookie(ACCESS_COOKIE, token, {
     ...baseOptions,
-    maxAge: 15 * 60 * 1000, // 15m, mirrors ACCESS_TOKEN_TTL default
+    maxAge: env.ACCESS_TOKEN_TTL * 60 * 1000,
   });
 }
 
@@ -31,12 +28,12 @@ export function setRefreshCookie(res: Response, token: string, ttlDays: number) 
   res.cookie(REFRESH_COOKIE, token, {
     ...baseOptions,
     maxAge: ttlDays * 24 * 60 * 60 * 1000,
-    path: "/auth", // only sent back on auth routes — matches app.use("/auth", authRouter)
+    path: "/auth", // only sent back on auth routes, matches app.use("/auth", authRouter)
   });
 }
 
 export function clearAuthCookies(res: Response) {
-  res.clearCookie(ACCESS_COOKIE, { ...baseOptions });
+  res.clearCookie(ACCESS_COOKIE, baseOptions);
   res.clearCookie(REFRESH_COOKIE, { ...baseOptions, path: "/auth" });
 }
 

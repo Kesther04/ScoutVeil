@@ -1,24 +1,16 @@
-// import { PrismaClient } from '@prisma/client'; // adjust to your actual output path
-// import { PrismaNeon } from '@prisma/adapter-neon';
-
-// const adapter = new PrismaNeon({ connectionString: process.env.DATABASE_URL });
-// export const prisma = new PrismaClient({ adapter });
-
-import { PrismaClient } from "@prisma/client";
-import { PrismaNeon } from "@prisma/adapter-neon";
-import { neonConfig } from "@neondatabase/serverless";
-import ws from "ws";
-
-neonConfig.webSocketConstructor = ws;
-
-const adapter = new PrismaNeon({ connectionString: process.env.DATABASE_URL });
+import { PrismaClient, type Prisma } from "@prisma/client";
+import { createDatabaseAdapter } from "../../config/database";
 
 declare global {
   var __prisma: PrismaClient | undefined;
 }
 
-export const prisma = global.__prisma ?? new PrismaClient({ adapter });
+export const prisma = global.__prisma ?? new PrismaClient({ adapter: createDatabaseAdapter() });
 
 if (process.env.NODE_ENV !== "production") {
   global.__prisma = prisma;
 }
+
+/** The regular client or an open transaction, for repository functions that
+ *  need to take part in a caller's transaction. */
+export type DbClient = PrismaClient | Prisma.TransactionClient;
