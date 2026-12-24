@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "test": "node test/run.mjs",
     "format": "prettier --write .",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",

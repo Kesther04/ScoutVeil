@@ -42,10 +42,7 @@ export default function ResetPasswordForm() {
     return (
       <div>
         <ErrorBanner>This reset link is invalid or has expired.</ErrorBanner>
-        <Link
-          to="/auth/forgot-password"
-          className="text-sm text-[#F0B96B] hover:underline"
-        >
+        <Link to="/auth/forgot-password" className="text-sm text-[#F0B96B] hover:underline">
           Request a new reset link →
         </Link>
       </div>

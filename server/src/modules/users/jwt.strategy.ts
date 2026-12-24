@@ -7,7 +7,7 @@ const googleClient = new OAuth2Client(env.GOOGLE_CLIENT_ID);
 export interface GoogleProfile {
   googleId: string;
   email: string;
-  fullName: string | undefined;
+  fullName: string;
   avatarUrl: string | null;
 }
 
@@ -37,7 +37,7 @@ export async function verifyGoogleCredential(credential: string): Promise<Google
   return {
     googleId: payload.sub,
     email: payload.email.toLowerCase(),
-    fullName: payload.name ?? payload.email.split("@")[0],
+    fullName: payload.name ?? payload.email.split("@")[0] ?? payload.email,
     avatarUrl: payload.picture ?? null,
   };
 }

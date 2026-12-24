@@ -24,7 +24,6 @@ export const googleAuthSchema = z.object({
 
 export const completeProfileSchema = z.object({
   companyName: z.string().trim().min(1, "Company name is required.").max(160),
-  role: z.enum(["ADMIN", "MEMBER"]).optional(),
 });
 
 export const forgotPasswordSchema = z.object({

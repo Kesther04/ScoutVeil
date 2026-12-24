@@ -28,8 +28,8 @@ export default function ForgotPasswordForm() {
   if (sentTo) {
     return (
       <SuccessBanner>
-        If an account exists for <span className="text-[#F0B96B]">{sentTo}</span>, a reset
-        link is on its way. Check your inbox — it can take a minute to arrive.
+        If an account exists for <span className="text-[#F0B96B]">{sentTo}</span>, a reset link is
+        on its way. Check your inbox — it can take a minute to arrive.
       </SuccessBanner>
     );
   }

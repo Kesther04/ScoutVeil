@@ -4,9 +4,20 @@ import { comparePassword, hashPassword } from "../../shared/utils/password";
 import { generateOpaqueToken, hashOpaqueToken, signAccessToken } from "../../shared/utils/token";
 import { sendPasswordResetEmail } from "../../shared/utils/email";
 import { userRepository } from "./user.repository";
-import { toPublicUser, type CompleteProfileInput, type LoginInput, type RegisterInput } from "./user.types";
+import {
+  toPublicUser,
+  type CompleteProfileInput,
+  type LoginInput,
+  type RegisterInput,
+} from "./user.types";
 import { verifyGoogleCredential } from "./jwt.strategy";
+import { logger } from "../../shared/utils/logger";
 import type { User as PrismaUser } from "@prisma/client";
+
+/** How long a just-rotated refresh token still works. Covers two tabs (or a
+ *  double-mounted React effect) refreshing with the same cookie at once. */
+const ROTATION_GRACE_MS = 30 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function buildTokens(user: PrismaUser) {
   const accessToken = signAccessToken({ sub: user.id, email: user.email, role: user.role });
@@ -49,11 +60,18 @@ export const authService = {
     if (!user) {
       // Allow linking: someone who registered with a password using the same
       // email can also sign in with Google going forward.
-      user = await userRepository.findByEmail(profile.email);
+      const existing = await userRepository.findByEmail(profile.email);
+      if (existing) {
+        user = await userRepository.linkGoogle(
+          existing.id,
+          profile.googleId,
+          existing.avatarUrl ?? profile.avatarUrl
+        );
+      }
     }
 
     if (!user) {
-      user = await userRepository.createWithGoogle(profile as any);
+      user = await userRepository.createWithGoogle(profile);
     }
 
     return this.issueSession(user, true);
@@ -84,8 +102,12 @@ export const authService = {
     const expiresAt = new Date(Date.now() + env.PASSWORD_RESET_TTL_MINUTES * 60 * 1000);
     await userRepository.savePasswordReset(user.id, hash, expiresAt);
 
-    const resetUrl = `${env.FRONTEND_URL}/reset-password?token=${raw}`;
-    await sendPasswordResetEmail(user.email, resetUrl);
+    const resetUrl = `${env.FRONTEND_URL}/auth/reset-password?token=${raw}`;
+    // Not awaited: a slower or failing response would reveal that the
+    // account exists.
+    sendPasswordResetEmail(user.email, resetUrl).catch((error) => {
+      logger.error("Password reset email failed", { userId: user.id, error });
+    });
   },
 
   async resetPassword(rawToken: string, newPassword: string) {
@@ -121,7 +143,11 @@ export const authService = {
 
     // Reuse Detection: If a revoked token is presented, compromise is suspected.
     // Revoke all sessions for this user.
-    if (existingToken.revokedAt) {
+    // A token rotated moments ago is just a concurrent refresh, not theft.
+    const inGrace =
+      existingToken.rotatedAt !== null &&
+      Date.now() - existingToken.rotatedAt.getTime() < ROTATION_GRACE_MS;
+    if (existingToken.revokedAt && !inGrace) {
       await userRepository.revokeAllRefreshTokens(existingToken.userId);
       throw new AppError("Security compromise detected. Please sign in again.", 401);
     }
@@ -136,17 +162,22 @@ export const authService = {
     }
 
     // Revoke current token (Refresh Token Rotation)
-    await userRepository.revokeRefreshToken(tokenHash);
+    await userRepository.rotateRefreshToken(tokenHash);
 
-    // Issue new session with fresh tokens
-    return this.issueSession(user, true);
+    // Keep the session length the user picked at login.
+    const originalTtlDays =
+      (existingToken.expiresAt.getTime() - existingToken.createdAt.getTime()) / DAY_MS;
+    const rememberMe = originalTtlDays > env.REFRESH_TOKEN_TTL_DAYS + 0.5;
+    return this.issueSession(user, rememberMe);
   },
 
   /** Shared by register/login/google/refresh: mints tokens + persists the refresh token. */
   async issueSession(user: PrismaUser, rememberMe: boolean) {
-    const ttlDays = rememberMe ? env.REFRESH_TOKEN_TTL_DAYS_REMEMBER_ME : env.REFRESH_TOKEN_TTL_DAYS;
+    const ttlDays = rememberMe
+      ? env.REFRESH_TOKEN_TTL_DAYS_REMEMBER_ME
+      : env.REFRESH_TOKEN_TTL_DAYS;
     const { accessToken, refreshTokenRaw, refreshTokenHash } = buildTokens(user);
-    const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + ttlDays * DAY_MS);
 
     await userRepository.saveRefreshToken(user.id, refreshTokenHash, expiresAt);
 

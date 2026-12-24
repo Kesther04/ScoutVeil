@@ -50,17 +50,3 @@ export interface ResetPasswordPayload {
 export interface CompleteProfilePayload {
   companyName: string;
 }
-
-export type AuthFieldErrors = Record<string, string>;
-
-export class ApiError extends Error {
-  status: number;
-  fieldErrors?: AuthFieldErrors;
-
-  constructor(message: string, status: number, fieldErrors?: AuthFieldErrors) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-    this.fieldErrors = fieldErrors;
-  }
-}

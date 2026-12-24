@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
-import { NavLink, Outlet, useLocation, useMatches, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useMatches } from "react-router-dom";
 import {
   LayoutGrid,
   Users,
@@ -19,6 +19,7 @@ import Modal from "../shared/components/Modal";
 import CompetitorForm from "../modules/competitors/components/CompetitorForm";
 import { useCompetitors } from "../modules/competitors/hooks/useCompetitors";
 import { useAuth } from "../modules/auth";
+import type { User } from "../modules/auth/types";
 
 /* ------------------------------------------------------------------ */
 /*  DashboardShell                                                      */
@@ -106,7 +107,6 @@ function usePageHeading() {
   );
 }
 
-/* ------------------------------- Sidebar ------------------------------- */
 /* ------------------------------- Sidebar ------------------------------- */
 /* Rendered twice: once pinned for lg+ screens, once as a slide-in drawer  */
 /* for small screens. SidebarContent holds the shared markup so both stay  */
@@ -253,7 +253,7 @@ function Topbar({
   logout,
   onMenuClick,
 }: {
-  user: any;
+  user: User | null;
   logout: () => Promise<void>;
   onMenuClick: () => void;
 }) {
@@ -264,9 +264,7 @@ function Topbar({
     <header className="sticky top-0 z-30 h-18 flex items-center gap-4 lg:gap-6 border-b border-white/5 bg-[#0B0D14]/90 backdrop-blur-md px-4 lg:px-6">
       <div className="min-w-0">
         <h1 className="text-lg font-medium text-[#E4E2ED] truncate">{title}</h1>
-        {subtitle && (
-          <p className="text-xs text-[#94A3B8] truncate">{subtitle}</p>
-        )}
+        {subtitle && <p className="text-xs text-[#94A3B8] truncate">{subtitle}</p>}
       </div>
 
       <div className="flex-1 max-w-md relative hidden md:block">
@@ -313,18 +311,20 @@ function Topbar({
 
           {menuOpen && (
             <div className="absolute right-0 mt-2 w-48 rounded-lg border border-white/10 bg-[#12141D] shadow-xl py-1">
-              <a
-                href="/app/settings"
+              <Link
+                to="/app/settings"
+                onClick={() => setMenuOpen(false)}
                 className="block px-3 py-2 text-sm text-[#E4E2ED] hover:bg-white/5"
               >
                 Settings
-              </a>
-              <a
-                href="/app/billing"
+              </Link>
+              <Link
+                to="/app/billing"
+                onClick={() => setMenuOpen(false)}
                 className="block px-3 py-2 text-sm text-[#E4E2ED] hover:bg-white/5"
               >
                 Billing
-              </a>
+              </Link>
               <div className="my-1 border-t border-white/5" />
               <button
                 onClick={async () => {
@@ -347,21 +347,7 @@ export default function DashboardShell(): ReactElement {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const { addCompetitor } = useCompetitors();
-  const { isAuthenticated, user, isLoading, logout } = useAuth();
-
-  const useRequireAuth = () => {
-    const navigate = useNavigate();
-
-    useEffect(() => {
-      if (isLoading) return;
-
-      if (!isAuthenticated || !user) {
-        navigate("/auth/login", { replace: true });
-      }
-    }, [isAuthenticated, user, navigate, isLoading]);
-  };
-
-  useRequireAuth();
+  const { user, logout } = useAuth();
 
   // Close the mobile drawer automatically if the viewport grows past lg
   useEffect(() => {
@@ -381,11 +367,7 @@ export default function DashboardShell(): ReactElement {
         setMobileOpen={setMobileSidebarOpen}
       />
       <div className="flex-1 min-w-0 flex flex-col">
-        <Topbar
-          user={user}
-          logout={logout}
-          onMenuClick={() => setMobileSidebarOpen(true)}
-        />
+        <Topbar user={user} logout={logout} onMenuClick={() => setMobileSidebarOpen(true)} />
         <main className="flex-1 px-6 py-8">
           <Outlet />
           <Modal

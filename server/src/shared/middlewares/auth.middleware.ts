@@ -1,16 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { AppError } from "../utils/appError";
-import { verifyAccessToken, type AccessTokenPayload } from "../utils/token";
+import { verifyAccessToken } from "../utils/token";
 import { COOKIE_NAMES } from "../utils/cookies";
-
-declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
-  namespace Express {
-    interface Request {
-      user?: AccessTokenPayload;
-    }
-  }
-}
 
 /** Requires a valid access token (cookie, falling back to Authorization: Bearer). */
 export function requireAuth(req: Request, _res: Response, next: NextFunction) {

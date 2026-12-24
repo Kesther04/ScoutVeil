@@ -1,169 +1,4 @@
-// // src/modules/auth/context/AuthContext.tsx
-
-// import {
-//   createContext,
-//   useCallback,
-//   useEffect,
-//   useMemo,
-//   useState,
-//   type ReactElement,
-//   type ReactNode,
-// } from "react";
-// import { useNavigate } from "react-router-dom";
-// import { authApi } from "../api";
-// import type {
-//   CompleteProfilePayload,
-//   ForgotPasswordPayload,
-//   GoogleAuthPayload,
-//   LoginPayload,
-//   RegisterPayload,
-//   ResetPasswordPayload,
-//   User,
-// } from "../types";
-
-// export interface AuthContextType {
-//   user: User | null;
-//   isLoading: boolean;
-//   login: (payload: LoginPayload) => Promise<void>;
-//   register: (payload: RegisterPayload) => Promise<void>;
-//   continueWithGoogle: (payload: GoogleAuthPayload) => Promise<void>;
-//   completeProfile: (payload: CompleteProfilePayload) => Promise<void>;
-//   forgotPassword: (payload: ForgotPasswordPayload) => Promise<string>;
-//   resetPassword: (payload: ResetPasswordPayload) => Promise<string>;
-//   logout: () => Promise<void>;
-// }
-
-// export const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-// export function AuthProvider({ children }: { children: ReactNode }): ReactElement {
-//   const [user, setUser] = useState<User | null>(null);
-//   const [isLoading, setIsLoading] = useState(true);
-//   const navigate = useNavigate();
-
-//   /** Routes a freshly authenticated user to the right place, sending
-//    *  Google sign-ups that are missing a company name to finish up. */
-//   const routeAfterAuth = useCallback(
-//     (nextUser: User) => {
-//       setUser(nextUser);
-//       console.log("LOGIN USER", nextUser);
-//       if (nextUser.profileIncomplete) {
-//         navigate("/auth/complete-profile", { replace: true });
-//       } else {
-//         navigate("/app", { replace: true });
-//       }
-//     },
-//     [navigate]
-//   );
-
-//   const login = useCallback(
-//     async (payload: LoginPayload) => {
-//       const { user } = await authApi.login(payload);
-//       routeAfterAuth(user);
-//     },
-//     [routeAfterAuth]
-//   );
-
-//   const register = useCallback(
-//     async (payload: RegisterPayload) => {
-//       const { user } = await authApi.register(payload);
-//       routeAfterAuth(user);
-//     },
-//     [routeAfterAuth]
-//   );
-
-//   const continueWithGoogle = useCallback(
-//     async (payload: GoogleAuthPayload) => {
-//       const { user } = await authApi.continueWithGoogle(payload);
-//       routeAfterAuth(user);
-//     },
-//     [routeAfterAuth]
-//   );
-
-//   const completeProfile = useCallback(
-//     async (payload: CompleteProfilePayload) => {
-//       const { user } = await authApi.completeProfile(payload);
-//       setUser(user);
-//       navigate("/app", { replace: true });
-//     },
-//     [navigate]
-//   );
-
-//   const forgotPassword = useCallback(async (payload: ForgotPasswordPayload) => {
-//     const { message } = await authApi.forgotPassword(payload);
-//     return message;
-//   }, []);
-
-//   const resetPassword = useCallback(
-//     async (payload: ResetPasswordPayload) => {
-//       const { message } = await authApi.resetPassword(payload);
-//       navigate("/auth/login", { replace: true });
-//       return message;
-//     },
-//     [navigate]
-//   );
-
-//   const logout = useCallback(async () => {
-//     try {
-//       await authApi.logout();
-//     } catch {
-//       // ignore — clear local state regardless of network/server outcome
-//     }
-//     setUser(null);
-//     navigate("/auth/login", { replace: true });
-//   }, [navigate]);
-
-//   /**
-//    * Restore session on page load / refresh by asking the backend who the
-//    * current cookie/session belongs to.
-//    */
-//   useEffect(() => {
-//     const restoreSession = async () => {
-//       try {
-//         const { user } = await authApi.refresh();
-//         console.log("REFRESH USER", user);
-//         setUser(user);
-//       } catch {
-//         setUser(null);
-//       } finally {
-//         setIsLoading(false);
-//       }
-//     };
-
-//     restoreSession();
-//   }, []);
-
-//   const value = useMemo<AuthContextType>(
-//     () => ({
-//       user,
-//       isLoading,
-//       login,
-//       register,
-//       continueWithGoogle,
-//       completeProfile,
-//       forgotPassword,
-//       resetPassword,
-//       logout,
-//     }),
-//     [
-//       user,
-//       isLoading,
-//       login,
-//       register,
-//       continueWithGoogle,
-//       completeProfile,
-//       forgotPassword,
-//       resetPassword,
-//       logout,
-//     ]
-//   );
-
-//   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-// }
-
-// src/modules/auth/context/AuthContext.tsx
-
 import {
-  createContext,
   useCallback,
   useEffect,
   useMemo,
@@ -172,9 +7,15 @@ import {
   type ReactNode,
 } from "react";
 import { useNavigate } from "react-router-dom";
+import { refreshSession } from "../../../services/client";
+import {
+  clearAccessToken,
+  onSessionExpired,
+  setAccessToken,
+} from "../../../shared/constants/tokenStore";
 import { authApi } from "../api";
-import { getAccessToken, setAccessToken, clearAccessToken } from "../../../shared/constants/tokenStore";
 import type {
+  AuthResponse,
   CompleteProfilePayload,
   ForgotPasswordPayload,
   GoogleAuthPayload,
@@ -183,79 +24,40 @@ import type {
   ResetPasswordPayload,
   User,
 } from "../types";
+import { AuthContext, type AuthContextType } from "./authContextValue";
 
-export interface AuthContextType {
-  user: User | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  login: (payload: LoginPayload) => Promise<void>;
-  register: (payload: RegisterPayload) => Promise<void>;
-  continueWithGoogle: (payload: GoogleAuthPayload) => Promise<void>;
-  completeProfile: (payload: CompleteProfilePayload) => Promise<void>;
-  forgotPassword: (payload: ForgotPasswordPayload) => Promise<string>;
-  resetPassword: (payload: ResetPasswordPayload) => Promise<string>;
-  logout: () => Promise<void>;
-}
-
-export const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
+/** Holds who is signed in. Where to send them is decided by the routes:
+ *  AuthPage redirects signed-in users into the app, and ProtectedRoute
+ *  redirects signed-out ones to the login page. */
 export function AuthProvider({ children }: { children: ReactNode }): ReactElement {
   const [user, setUser] = useState<User | null>(null);
-  // Auth is driven by the presence of an access token, not the user object.
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
-  /** Routes a freshly authenticated user to the right place, sending
-   *  Google sign-ups that are missing a company name to finish up. */
-  const routeAfterAuth = useCallback(
-    (nextUser: User) => {
-      setUser(nextUser);
-      setIsAuthenticated(true);
-      if (nextUser.profileIncomplete) {
-        navigate("/auth/complete-profile", { replace: true });
-      } else {
-        navigate("/app", { replace: true });
-      }
-    },
-    [navigate]
-  );
+  const startSession = useCallback(({ user, tokens }: AuthResponse) => {
+    setAccessToken(tokens.accessToken);
+    setUser(user);
+  }, []);
 
   const login = useCallback(
-    async (payload: LoginPayload) => {
-      const { user, tokens } = await authApi.login(payload);
-      setAccessToken(tokens.accessToken);
-      routeAfterAuth(user);
-    },
-    [routeAfterAuth]
+    async (payload: LoginPayload) => startSession(await authApi.login(payload)),
+    [startSession]
   );
 
   const register = useCallback(
-    async (payload: RegisterPayload) => {
-      const { user, tokens } = await authApi.register(payload);
-      setAccessToken(tokens.accessToken);
-      routeAfterAuth(user);
-    },
-    [routeAfterAuth]
+    async (payload: RegisterPayload) => startSession(await authApi.register(payload)),
+    [startSession]
   );
 
   const continueWithGoogle = useCallback(
-    async (payload: GoogleAuthPayload) => {
-      const { user, tokens } = await authApi.continueWithGoogle(payload);
-      setAccessToken(tokens.accessToken);
-      routeAfterAuth(user);
-    },
-    [routeAfterAuth]
+    async (payload: GoogleAuthPayload) => startSession(await authApi.continueWithGoogle(payload)),
+    [startSession]
   );
 
-  const completeProfile = useCallback(
-    async (payload: CompleteProfilePayload) => {
-      const { user } = await authApi.completeProfile(payload);
-      setUser(user);
-      navigate("/app", { replace: true });
-    },
-    [navigate]
-  );
+  const completeProfile = useCallback(async (payload: CompleteProfilePayload) => {
+    const { user } = await authApi.completeProfile(payload);
+    setUser(user);
+  }, []);
 
   const forgotPassword = useCallback(async (payload: ForgotPasswordPayload) => {
     const { message } = await authApi.forgotPassword(payload);
@@ -265,7 +67,10 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
   const resetPassword = useCallback(
     async (payload: ResetPasswordPayload) => {
       const { message } = await authApi.resetPassword(payload);
-      navigate("/auth/login", { replace: true });
+      // The server signed out every session, including one in this tab.
+      clearAccessToken();
+      setUser(null);
+      navigate("/auth/login", { replace: true, state: { notice: message } });
       return message;
     },
     [navigate]
@@ -275,56 +80,28 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
     try {
       await authApi.logout();
     } catch {
-      // ignore — clear local state regardless of network/server outcome
+      // Clear local state regardless of the network or server outcome.
     }
     clearAccessToken();
     setUser(null);
-    setIsAuthenticated(false);
     navigate("/auth/login", { replace: true });
   }, [navigate]);
 
-  /**
-   * On mount / hard refresh, the in-memory access token is gone (it's a
-   * module-level variable, not persisted). Ask the backend for a new one
-   * using the httpOnly refresh-token cookie before treating the user as
-   * logged out.
-   */
+  // After a page load the in-memory access token is gone, so ask for a new
+  // one with the refresh cookie before treating the user as signed out.
   useEffect(() => {
-    const restoreSession = async () => {
-      try {
-        const { user, tokens } = await authApi.refresh();
-        console.log("REFRESH USER", user);
-        setAccessToken(tokens.accessToken);
-        setUser(user);
-        setIsAuthenticated(true);
-      } catch {
-        clearAccessToken();
-        setUser(null);
-        setIsAuthenticated(false);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    restoreSession();
+    refreshSession()
+      .then((session) => setUser(session.user))
+      .catch(() => setUser(null))
+      .finally(() => setIsLoading(false));
   }, []);
 
-  /**
-   * Keep isAuthenticated in sync if the token store is mutated from
-   * outside this provider (e.g. by the axios response interceptor
-   * clearing it after a failed silent refresh).
-   */
-  useEffect(() => {
-    if (!getAccessToken() && isAuthenticated) {
-      setIsAuthenticated(false);
-      setUser(null);
-    }
-  }, [isAuthenticated]);
+  useEffect(() => onSessionExpired(() => setUser(null)), []);
 
   const value = useMemo<AuthContextType>(
     () => ({
       user,
-      isAuthenticated,
+      isAuthenticated: user !== null,
       isLoading,
       login,
       register,
@@ -336,7 +113,6 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
     }),
     [
       user,
-      isAuthenticated,
       isLoading,
       login,
       register,

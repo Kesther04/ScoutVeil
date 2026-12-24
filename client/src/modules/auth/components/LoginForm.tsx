@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import FormField from "./FormField";
 import PasswordField from "./PasswordField";
 import GoogleButton from "./GoogleButton";
-import { ErrorBanner, OrDivider, SubmitButton } from "./AuthMisc";
+import { ErrorBanner, OrDivider, SubmitButton, SuccessBanner } from "./AuthMisc";
 import { useAuth, getErrorMessage } from "../hooks/useAuth";
 
 export default function LoginForm() {
   const { login, continueWithGoogle } = useAuth();
+  const notice = (useLocation().state as { notice?: string } | null)?.notice;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
@@ -43,6 +44,7 @@ export default function LoginForm() {
   return (
     <div>
       {error && <ErrorBanner>{error}</ErrorBanner>}
+      {!error && notice && <SuccessBanner>{notice}</SuccessBanner>}
 
       <GoogleButton
         label="signin_with"

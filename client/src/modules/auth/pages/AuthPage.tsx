@@ -10,10 +10,7 @@ import { useAuth } from "../hooks/useAuth";
 
 type AuthMode = "login" | "register" | "forgot-password" | "reset-password" | "complete-profile";
 
-const MODE_COPY: Record<
-  AuthMode,
-  { eyebrow: string; title: string; subtitle?: string }
-> = {
+const MODE_COPY: Record<AuthMode, { eyebrow: string; title: string; subtitle?: string }> = {
   login: {
     eyebrow: "Welcome back",
     title: "Log in to ScoutVeil",
@@ -58,6 +55,7 @@ function getModeFromPath(pathname: string): AuthMode | null {
 export default function AuthPage(): ReactElement {
   const location = useLocation();
   const { user, isLoading } = useAuth();
+  const from = (location.state as { from?: string } | null)?.from ?? "/app";
   const mode = getModeFromPath(location.pathname);
 
   if (!mode) {
@@ -72,6 +70,12 @@ export default function AuthPage(): ReactElement {
   // Nothing to complete if the profile is already there — send them along.
   if (!isLoading && mode === "complete-profile" && (!user || !user.profileIncomplete)) {
     return <Navigate to={user ? "/app" : "/auth/login"} replace />;
+  }
+
+  // Already signed in, or just finished signing in. A reset link still has to
+  // work in a browser that has a session.
+  if (!isLoading && user && mode !== "complete-profile" && mode !== "reset-password") {
+    return <Navigate to={from} replace />;
   }
 
   const copy = MODE_COPY[mode];
@@ -106,7 +110,12 @@ export default function AuthPage(): ReactElement {
   };
 
   return (
-    <AuthShell eyebrow={copy.eyebrow} title={copy.title} subtitle={copy.subtitle} footer={footer[mode]}>
+    <AuthShell
+      eyebrow={copy.eyebrow}
+      title={copy.title}
+      subtitle={copy.subtitle}
+      footer={footer[mode]}
+    >
       {mode === "login" && <LoginForm />}
       {mode === "register" && <RegisterForm />}
       {mode === "forgot-password" && <ForgotPasswordForm />}

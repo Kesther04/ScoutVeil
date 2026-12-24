@@ -43,8 +43,8 @@ function BrandPanel() {
           Know what competitors changed before your next call.
         </h2>
         <p className="text-sm text-[#94A3B8] leading-relaxed mb-8">
-          ScoutVeil watches your competitors' websites, hiring activity and
-          public infrastructure, then tells you what it means, every week.
+          ScoutVeil watches your competitors' websites, hiring activity and public infrastructure,
+          then tells you what it means, every week.
         </p>
 
         <div className="rounded-2xl border border-white/10 bg-white/3 backdrop-blur-xl overflow-hidden">
@@ -65,8 +65,7 @@ function BrandPanel() {
         </div>
 
         <div className="mt-4 flex items-center gap-2.5 text-xs text-[#4ADE9E]">
-          <Radar className="w-3.5 h-3.5" />
-          3 new signals this week
+          <Radar className="w-3.5 h-3.5" />3 new signals this week
         </div>
       </motion.div>
 
@@ -97,7 +96,11 @@ export default function AuthShell({ eyebrow, title, subtitle, children, footer }
             {eyebrow}
           </p>
           <h1 className="text-2xl font-light text-[#E4E2ED] tracking-tight mb-2">{title}</h1>
-          {subtitle ? <p className="text-sm text-[#94A3B8] mb-8">{subtitle}</p> : <div className="mb-6" />}
+          {subtitle ? (
+            <p className="text-sm text-[#94A3B8] mb-8">{subtitle}</p>
+          ) : (
+            <div className="mb-6" />
+          )}
 
           {children}
 

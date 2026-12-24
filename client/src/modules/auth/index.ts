@@ -1,7 +1,7 @@
 export { default as AuthPage } from "./pages/AuthPage";
-export { AuthContext, AuthProvider, type AuthContextType } from "./context/AuthContext";
+export { AuthProvider } from "./context/AuthContext";
+export { default as ProtectedRoute } from "./components/ProtectedRoute";
 export { useAuth, getErrorMessage, getFieldError } from "./hooks/useAuth";
-
 
 /*
  * Routing (react-router-dom):
@@ -29,7 +29,7 @@ export { useAuth, getErrorMessage, getFieldError } from "./hooks/useAuth";
  *   POST /auth/login              { email, password, rememberMe } -> { user, tokens }
  *   POST /auth/register           { fullName, companyName, email, password } -> { user, tokens }
  *   POST /auth/google             { credential } -> { user, tokens }
- *   POST /auth/complete-profile   { companyName, role? } -> { user }   (auth'd)
+ *   POST /auth/complete-profile   { companyName } -> { user }   (auth'd)
  *   POST /auth/forgot-password    { email } -> { message }
  *   POST /auth/reset-password     { token, password } -> { message }
  *   GET  /auth/me                 -> { user }

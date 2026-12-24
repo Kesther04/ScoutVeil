@@ -90,7 +90,10 @@ export default function GoogleButton({
   return (
     <div className="relative w-full">
       {/* Google's rendered button paints over this host div once ready */}
-      <div ref={buttonHostRef} className={`w-full ${disabled ? "pointer-events-none opacity-50" : ""}`} />
+      <div
+        ref={buttonHostRef}
+        className={`w-full ${disabled ? "pointer-events-none opacity-50" : ""}`}
+      />
       {!ready && (
         <div className="absolute inset-0 flex items-center justify-center gap-2.5 rounded-full border border-white/10 bg-white/3 text-sm text-[#94A3B8]">
           <span className="h-3.5 w-3.5 rounded-full border-2 border-[#565A72] border-t-transparent animate-spin" />

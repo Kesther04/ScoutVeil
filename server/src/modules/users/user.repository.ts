@@ -1,10 +1,6 @@
-import { Prisma } from "@prisma/client";
+import type { PasswordReset, Prisma, RefreshToken, User } from "@prisma/client";
 import { prisma } from "../../shared/database";
 import type { RegisterInput } from "./user.types";
-
-type User = Prisma.UserGetPayload<{}>;
-type RefreshToken = Prisma.RefreshTokenGetPayload<{}>;
-type PasswordReset = Prisma.PasswordResetGetPayload<{}>;
 
 export const userRepository = {
   findByEmail(email: string): Promise<User | null> {
@@ -19,6 +15,7 @@ export const userRepository = {
     return prisma.user.findUnique({ where: { googleId } });
   },
 
+  /** Every account starts as the owner of its own organization. */
   createWithPassword(input: RegisterInput, passwordHash: string): Promise<User> {
     return prisma.user.create({
       data: {
@@ -28,6 +25,7 @@ export const userRepository = {
         companyName: input.companyName,
         authProvider: "PASSWORD",
         profileIncomplete: false,
+        organization: { create: { name: input.companyName } },
       },
     });
   },
@@ -46,18 +44,29 @@ export const userRepository = {
         avatarUrl: params.avatarUrl ?? null,
         authProvider: "GOOGLE",
         profileIncomplete: true,
+        // Placeholder until the complete-profile step supplies the real name.
+        organization: { create: { name: `${params.fullName}'s workspace` } },
       },
     });
   },
 
-  completeProfile(id: string, companyName: string ): Promise<User> {
-    return prisma.user.update({
-      where: { id },
-      data: {
-        companyName,
-        profileIncomplete: false,
-        // ...(role ? { role } : {}),
-      },
+  linkGoogle(id: string, googleId: string, avatarUrl: string | null): Promise<User> {
+    return prisma.user.update({ where: { id }, data: { googleId, avatarUrl } });
+  },
+
+  completeProfile(id: string, companyName: string): Promise<User> {
+    return prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({
+        where: { id },
+        data: { companyName, profileIncomplete: false },
+      });
+      if (user.role === "OWNER") {
+        await tx.organization.update({
+          where: { id: user.organizationId },
+          data: { name: companyName },
+        });
+      }
+      return user;
     });
   },
 
@@ -74,18 +83,43 @@ export const userRepository = {
     return prisma.refreshToken.findUnique({ where: { tokenHash } });
   },
 
-  revokeRefreshToken(tokenHash: string): Promise<Prisma.BatchPayload> {
+  /** Signs out one session. Also ends the grace period of tokens this user
+   *  rotated recently, so none of them can revive the session. */
+  async revokeRefreshToken(tokenHash: string): Promise<void> {
+    const token = await prisma.refreshToken.findUnique({ where: { tokenHash } });
+    if (!token) return;
+    await prisma.$transaction([
+      prisma.refreshToken.updateMany({
+        where: { id: token.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+      prisma.refreshToken.updateMany({
+        where: { userId: token.userId, rotatedAt: { not: null } },
+        data: { rotatedAt: null },
+      }),
+    ]);
+  },
+
+  /** Retires a token because it was exchanged for a new one. */
+  rotateRefreshToken(tokenHash: string): Promise<Prisma.BatchPayload> {
+    const now = new Date();
     return prisma.refreshToken.updateMany({
       where: { tokenHash, revokedAt: null },
-      data: { revokedAt: new Date() },
+      data: { revokedAt: now, rotatedAt: now },
     });
   },
 
-  revokeAllRefreshTokens(userId: string): Promise<Prisma.BatchPayload> {
-    return prisma.refreshToken.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
+  async revokeAllRefreshTokens(userId: string): Promise<void> {
+    await prisma.$transaction([
+      prisma.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+      prisma.refreshToken.updateMany({
+        where: { userId, rotatedAt: { not: null } },
+        data: { rotatedAt: null },
+      }),
+    ]);
   },
 
   // ── Password resets ─────────────────────────────

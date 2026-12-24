@@ -1,6 +1,11 @@
 import type { Request, Response } from "express";
 import { authService } from "./auth.service";
-import { setAccessCookie, setRefreshCookie, clearAuthCookies, COOKIE_NAMES } from "../../shared/utils/cookies";
+import {
+  setAccessCookie,
+  setRefreshCookie,
+  clearAuthCookies,
+  COOKIE_NAMES,
+} from "../../shared/utils/cookies";
 import { AppError } from "../../shared/utils/appError";
 
 /** Sets cookies and shapes the body to match `AuthResponse` on the frontend. */
@@ -52,7 +57,9 @@ export const authController = {
   async forgotPassword(req: Request, res: Response) {
     await authService.forgotPassword(req.body.email);
     // Generic response regardless of outcome — avoids account enumeration.
-    res.status(200).json({ message: "If an account exists for that email, we've sent a reset link." });
+    res
+      .status(200)
+      .json({ message: "If an account exists for that email, we've sent a reset link." });
   },
 
   async resetPassword(req: Request, res: Response) {
@@ -71,5 +78,5 @@ export const authController = {
     const refreshTokenRaw = req.cookies?.[COOKIE_NAMES.REFRESH_COOKIE];
     const session = await authService.refreshToken(refreshTokenRaw);
     return respondWithSession(res, session);
-  }
+  },
 };

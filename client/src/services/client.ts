@@ -1,10 +1,14 @@
 import axios from "axios";
-import { clearAccessToken, getAccessToken, setAccessToken } from "../shared/constants/tokenStore";
-
-const VITE_API_URL = import.meta.env.VITE_API_URL;
+import {
+  clearAccessToken,
+  getAccessToken,
+  notifySessionExpired,
+  setAccessToken,
+} from "../shared/constants/tokenStore";
+import { toApiError } from "./http";
 
 export const apiClient = axios.create({
-  baseURL: VITE_API_URL,
+  baseURL: import.meta.env.VITE_API_URL,
   headers: {
     "Content-Type": "application/json",
   },
@@ -19,45 +23,58 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-let refreshPromise: Promise<string> | null = null;
+/** A 401 from these means "wrong credentials" or "no session", not "your
+ *  access token ran out", so refreshing and retrying would be wrong. */
+const NO_REFRESH_PATHS = [
+  "/auth/login",
+  "/auth/register",
+  "/auth/google",
+  "/auth/refresh",
+  "/auth/logout",
+];
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let refreshPromise: Promise<any> | null = null;
+
+/** Swaps the refresh cookie for a new access token. Concurrent callers share
+ *  one request, because each refresh token can only be exchanged once. */
+export function refreshSession() {
+  refreshPromise ??= apiClient
+    .post("/auth/refresh")
+    .then((response) => {
+      setAccessToken(response.data.tokens.accessToken);
+      return response.data;
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+  return refreshPromise;
+}
 
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
+    const request = error.config;
+    const canRefresh =
+      error.response?.status === 401 &&
+      request &&
+      !request._retry &&
+      !NO_REFRESH_PATHS.includes(request.url);
 
-    if (originalRequest?.url === "/auth/refresh") {
-      clearAccessToken();
-      return Promise.reject(error);
-    }
+    if (!canRefresh) throw toApiError(error);
 
-    if (error.response?.status === 401 && !originalRequest?._retry) {
-      originalRequest._retry = true;
-
-      try {
-        // De-dupe concurrent 401s so we only hit /auth/refresh once.
-        if (!refreshPromise) {
-          refreshPromise = apiClient
-            .post("/auth/refresh")
-            .then((res) => {
-              const token = res.data.tokens.accessToken;
-              setAccessToken(token);
-              return token;
-            })
-            .finally(() => {
-              refreshPromise = null;
-            });
-        }
-
-        const newToken = await refreshPromise;
-        originalRequest.headers.Authorization = `Bearer ${newToken}`;
-        return apiClient(originalRequest);
-      } catch (refreshError) {
+    request._retry = true;
+    try {
+      await refreshSession();
+    } catch (refreshError) {
+      const apiError = toApiError(refreshError);
+      // Only a rejected token ends the session. A network blip doesn't.
+      if (apiError.status === 401) {
         clearAccessToken();
-        return Promise.reject(refreshError);
+        notifySessionExpired();
       }
+      throw apiError;
     }
-
-    return Promise.reject(error);
+    return apiClient(request);
   }
 );
