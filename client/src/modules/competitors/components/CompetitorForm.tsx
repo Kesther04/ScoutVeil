@@ -3,7 +3,8 @@ import { useState } from "react";
 import type { FormEvent, ReactElement } from "react";
 import Input from "../../../shared/components/Input";
 import Button from "../../../shared/components/Button";
-import { isValidDomain, normalizeDomain } from "../../../shared/utils/formatDomain";
+import { getErrorMessage } from "../../../services/http";
+import { parseDomain } from "../../../shared/utils/formatDomain";
 import type { CreateCompetitorPayload } from "../types";
 
 type CompetitorFormProps = {
@@ -11,10 +12,7 @@ type CompetitorFormProps = {
   onCancel: () => void;
 };
 
-export default function CompetitorForm({
-  onSubmit,
-  onCancel,
-}: CompetitorFormProps): ReactElement {
+export default function CompetitorForm({ onSubmit, onCancel }: CompetitorFormProps): ReactElement {
   const [domain, setDomain] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +25,8 @@ export default function CompetitorForm({
       setError("Enter a domain to start tracking.");
       return;
     }
-    if (!isValidDomain(domain)) {
+    const parsedDomain = parseDomain(domain);
+    if (!parsedDomain) {
       setError("That doesn't look like a valid domain, e.g. rivalco.com");
       return;
     }
@@ -36,11 +35,11 @@ export default function CompetitorForm({
     setIsSubmitting(true);
     try {
       await onSubmit({
-        domain: normalizeDomain(domain),
+        domain: parsedDomain,
         name: name.trim() || undefined,
       });
-    } catch {
-      setError("Couldn't add this competitor. Try again.");
+    } catch (err) {
+      setError(getErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }

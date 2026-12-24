@@ -17,6 +17,7 @@ import {
 import Logo from "../shared/components/Logo";
 import Modal from "../shared/components/Modal";
 import CompetitorForm from "../modules/competitors/components/CompetitorForm";
+import { CompetitorsProvider } from "../modules/competitors";
 import { useCompetitors } from "../modules/competitors/hooks/useCompetitors";
 import { useAuth } from "../modules/auth";
 import type { User } from "../modules/auth/types";
@@ -344,6 +345,14 @@ function Topbar({
 
 /* -------------------------------- Shell -------------------------------- */
 export default function DashboardShell(): ReactElement {
+  return (
+    <CompetitorsProvider>
+      <Shell />
+    </CompetitorsProvider>
+  );
+}
+
+function Shell(): ReactElement {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const { addCompetitor } = useCompetitors();

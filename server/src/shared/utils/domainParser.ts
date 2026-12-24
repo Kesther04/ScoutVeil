@@ -1,74 +1,40 @@
-// import { AppError } from "./appError";
+import { isIP } from "net";
 
-// /**
-//  * Parses and cleans user input into a normalized domain (e.g. "stripe.com")
-//  */
-// export function extractDomain(input: string): string {
-//   try {
-//     // Add protocol if missing so the URL constructor can parse it properly
-//     const urlString = input.startsWith("http://") || input.startsWith("https://")
-//       ? input
-//       : `https://${input}`;
+/** Reduces anything a user might paste (a full URL, "www." prefix, path, port,
+ *  capitals) to the bare hostname that identifies a competitor, so
+ *  "https://www.Crayon.co/pricing" and "crayon.co" are the same one. Returns
+ *  null when it isn't a public domain name. Other subdomains are kept:
+ *  "app.crayon.co" really is a different site. Mirrored by the client's
+ *  shared/utils/formatDomain.ts. */
+export function parseDomain(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed || trimmed.includes("@")) return null;
 
-//     const parsed = new URL(urlString);
-//     let hostname = parsed.hostname.toLowerCase();
+  let hostname: string;
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    hostname = url.hostname.toLowerCase().replace(/\.$/, "");
+  } catch {
+    return null;
+  }
 
-//     // Remove 'www.' prefix for standard domain comparison
-//     if (hostname.startsWith("www.")) {
-//       hostname = hostname.slice(4);
-//     }
+  const withoutWww = hostname.replace(/^www\./, "");
+  const domain = withoutWww.includes(".") ? withoutWww : hostname;
 
-//     if (!hostname.includes(".")) {
-//       throw new Error("Invalid domain structure");
-//     }
-
-//     return hostname;
-//   } catch {
-//     throw new AppError("Invalid domain or URL format provided.", 400);
-//   }
-// }
-
-// /**
-//  * Ensures a URL string has a valid http/https scheme before Playwright navigation
-//  */
-// export function normalizeUrl(url: string): string {
-//   const trimmed = url.trim();
-//   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-//     return trimmed;
-//   }
-//   return `https://${trimmed}`;
-// }
-
-// src/shared/utils/domainParser.ts
-
-/** Strips protocol, www, trailing slash — mirrors the frontend's
- *  normalizeDomain so "https://www.rivalco.com/" and "rivalco.com"
- *  are always treated as the same tracked competitor. */
-export function normalizeDomain(input: string): string {
-  return input
-    .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\//, "")
-    .replace(/^www\./, "")
-    .replace(/\/+$/, "");
-}
-
-export function isValidDomain(input: string): boolean {
-  const domain = normalizeDomain(input);
-  return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(
-    domain
-  );
+  if (isIP(domain) || domain.length > 253) return null;
+  const label = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
+  const isDomain = new RegExp(`^(?:${label}\\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$`);
+  return isDomain.test(domain) ? domain : null;
 }
 
 export type WebsitePageType = "homepage" | "pricing";
 
-/** v1 best-effort URL guesses for the pages we scan. No page-discovery
- *  yet — if a competitor's pricing page lives somewhere unusual, the
- *  scraper will just fail that page and move on. */
+/** Best-effort URL guesses for the pages we scan. There's no page discovery
+ *  yet, so an unusual pricing URL is reported as "not found". */
 export function buildPageUrls(domain: string): Record<WebsitePageType, string> {
-  const clean = normalizeDomain(domain);
   return {
-    homepage: `https://${clean}`,
-    pricing: `https://${clean}/pricing`,
+    homepage: `https://${domain}/`,
+    pricing: `https://${domain}/pricing`,
   };
 }

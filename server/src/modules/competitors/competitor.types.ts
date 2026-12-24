@@ -1,19 +1,5 @@
-// import type { Competitor as PrismaCompetitor } from "@prisma/client";
-
-// export interface CreateCompetitorInput {
-//   name: string;
-//   domain: string;
-// }
-
-// export interface UpdateCompetitorInput {
-//   name?: string;
-//   domain?: string;
-// }
-
-// export type CompetitorResponse = PrismaCompetitor;
-
-// src/modules/competitors/competitor.types.ts
-import type { Competitor as PrismaCompetitor } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
+import type { WebsitePageType } from "../../shared/utils/domainParser";
 
 export interface CreateCompetitorInput {
   domain: string;
@@ -22,16 +8,21 @@ export interface CreateCompetitorInput {
 
 export type CompetitorStatusDTO = "active" | "paused";
 
+export interface UpdateCompetitorInput {
+  name?: string;
+  status?: CompetitorStatusDTO;
+}
+
 /** Exactly what the frontend's `Competitor` type expects. */
 export interface CompetitorDTO {
   id: string;
   domain: string;
-  name: string | null;
+  name: string;
   status: CompetitorStatusDTO;
   addedAt: string;
   lastChangeAt: string | null;
   lastChangeSummary: string | null;
-  lastChangePageType: "homepage" | "pricing" | null;
+  lastChangePageType: WebsitePageType | null;
 }
 
 export interface DashboardSummaryDTO {
@@ -40,14 +31,16 @@ export interface DashboardSummaryDTO {
   competitors: CompetitorDTO[];
 }
 
-/** The shape competitor.repository.list() returns — a competitor with its
- *  single most recent website ChangeLog entry (if any) eager-loaded, so
- *  the service layer can build a CompetitorDTO without a second query. */
-export type CompetitorWithLatestChange = PrismaCompetitor & {
-  changeLogs: {
-    id: string;
-    summary: string;
-    createdAt: Date;
-    sourceRef: string | null;
-  }[];
-};
+/** Eager-loads the latest website signal, so a CompetitorDTO never needs a
+ *  second query per competitor. */
+export const withLatestChange = {
+  signals: {
+    where: { signalType: "WEBSITE" },
+    orderBy: { detectedAt: "desc" },
+    take: 1,
+  },
+} satisfies Prisma.CompetitorInclude;
+
+export type CompetitorWithLatestChange = Prisma.CompetitorGetPayload<{
+  include: typeof withLatestChange;
+}>;

@@ -23,13 +23,7 @@ export default function CompetitorList({
   if (isLoading) return <Loader label="Loading competitors" />;
 
   if (error) {
-    return (
-      <EmptyState
-        icon={Radar}
-        title="Something went wrong"
-        description={error}
-      />
-    );
+    return <EmptyState icon={Radar} title="Something went wrong" description={error} />;
   }
 
   if (competitors.length === 0) {

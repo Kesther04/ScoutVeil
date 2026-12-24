@@ -26,9 +26,7 @@ export default function CompetitorOverviewGrid({
               <Globe className="w-4 h-4 text-[#94A3B8]" strokeWidth={1.75} />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-[#E4E2ED] truncate">
-                {c.name || c.domain}
-              </p>
+              <p className="text-sm font-medium text-[#E4E2ED] truncate">{c.name || c.domain}</p>
               <p className="text-xs text-[#94A3B8] truncate">{c.domain}</p>
             </div>
           </div>
@@ -50,9 +48,7 @@ export default function CompetitorOverviewGrid({
               </p>
             </div>
           ) : (
-            <p className="text-xs text-[#565A72] font-mono">
-              No changes detected yet
-            </p>
+            <p className="text-xs text-[#565A72] font-mono">No changes detected yet</p>
           )}
         </Link>
       ))}

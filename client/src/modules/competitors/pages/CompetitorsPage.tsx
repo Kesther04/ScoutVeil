@@ -10,7 +10,9 @@ import CompetitorList from "../components/CompetitorList";
 
 export default function CompetitorsPage(): ReactElement {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { competitors, isLoading, error, addCompetitor } = useCompetitors();
+  const { competitors, isLoading, error, organization, addCompetitor } = useCompetitors();
+  const limit = organization?.competitorLimit;
+  const isAtLimit = limit !== undefined && competitors.length >= limit;
 
   return (
     <div className="max-w-4xl">
@@ -18,11 +20,16 @@ export default function CompetitorsPage(): ReactElement {
         <p className="text-sm text-[#94A3B8]">
           {isLoading
             ? "Loading…"
-            : `${competitors.length} tracked ${
-                competitors.length === 1 ? "competitor" : "competitors"
+            : `${competitors.length}${limit === undefined ? "" : ` of ${limit}`} tracked ${
+                (limit ?? competitors.length) === 1 ? "competitor" : "competitors"
               }`}
         </p>
-        <Button onClick={() => setIsModalOpen(true)} size="sm">
+        <Button
+          onClick={() => setIsModalOpen(true)}
+          size="sm"
+          disabled={isAtLimit}
+          title={isAtLimit ? "You've reached your plan's competitor limit" : undefined}
+        >
           <Plus className="w-3.5 h-3.5" />
           Add competitor
         </Button>

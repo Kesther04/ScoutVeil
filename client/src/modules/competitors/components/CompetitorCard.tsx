@@ -10,9 +10,7 @@ type CompetitorCardProps = {
   competitor: Competitor;
 };
 
-export default function CompetitorCard({
-  competitor,
-}: CompetitorCardProps): ReactElement {
+export default function CompetitorCard({ competitor }: CompetitorCardProps): ReactElement {
   const hasChange = Boolean(competitor.lastChangeAt);
 
   return (
@@ -29,13 +27,9 @@ export default function CompetitorCard({
           <span className="text-sm font-medium text-[#E4E2ED] truncate">
             {competitor.name || competitor.domain}
           </span>
-          {competitor.status === "paused" && (
-            <Badge tone="neutral">Paused</Badge>
-          )}
+          {competitor.status === "paused" && <Badge tone="neutral">Paused</Badge>}
         </div>
-        <p className="text-xs text-[#94A3B8] truncate mt-0.5">
-          {competitor.domain}
-        </p>
+        <p className="text-xs text-[#94A3B8] truncate mt-0.5">{competitor.domain}</p>
       </div>
 
       <div className="hidden sm:flex flex-col items-end min-w-0 max-w-[45%]">
@@ -44,9 +38,7 @@ export default function CompetitorCard({
             <div className="flex items-center gap-2">
               {competitor.lastChangePageType && (
                 <Badge tone="amber">
-                  {competitor.lastChangePageType === "pricing"
-                    ? "Pricing"
-                    : "Homepage"}
+                  {competitor.lastChangePageType === "pricing" ? "Pricing" : "Homepage"}
                 </Badge>
               )}
               <span className="text-xs text-[#565A72] font-mono">
@@ -58,9 +50,7 @@ export default function CompetitorCard({
             </p>
           </>
         ) : (
-          <span className="text-xs text-[#565A72] font-mono">
-            No changes detected yet
-          </span>
+          <span className="text-xs text-[#565A72] font-mono">No changes detected yet</span>
         )}
       </div>
 

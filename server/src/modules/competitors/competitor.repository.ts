@@ -1,108 +1,59 @@
-// import { prisma } from "../../shared/database";
-// import type { CreateCompetitorInput, UpdateCompetitorInput } from "./competitor.types";
-
-// export const competitorRepository = {
-//   findAll(userId: string) {
-//     return prisma.competitor.findMany({
-//       where: { userId },
-//       orderBy: { createdAt: "desc" },
-//     });
-//   },
-
-//   findById(id: string, userId: string) {
-//     // Uses findFirst to strictly validate both id AND userId ownership
-//     return prisma.competitor.findFirst({
-//       where: { id, userId },
-//       include: {
-//         websiteSnapshots: { orderBy: { scannedAt: "desc" }, take: 5 },
-//         changeLogs: { orderBy: { createdAt: "desc" }, take: 10 },
-//         threatScores: { orderBy: { computedAt: "desc" }, take: 1 },
-//       },
-//     });
-//   },
-
-//   findByDomain(userId: string, domain: string) {
-//     return prisma.competitor.findFirst({
-//       where: {
-//         userId,
-//         domain: domain.toLowerCase(),
-//       },
-//     });
-//   },
-
-//   create(userId: string, data: CreateCompetitorInput) {
-//     return prisma.competitor.create({
-//       data: {
-//         userId,
-//         name: data.name,
-//         domain: data.domain.toLowerCase(),
-//       },
-//     });
-//   },
-
-//   update(id: string, data: UpdateCompetitorInput) {
-//     return prisma.competitor.update({
-//       where: { id },
-//       data: {
-//         ...(data.name && { name: data.name }),
-//         ...(data.domain && { domain: data.domain.toLowerCase() }),
-//       },
-//     });
-//   },
-
-//   delete(id: string) {
-//     return prisma.competitor.delete({
-//       where: { id },
-//     });
-//   },
-// };
-
-// src/modules/competitors/competitor.repository.ts
-import { Prisma } from "@prisma/client";
+import type { Competitor, CompetitorStatus, Prisma } from "@prisma/client";
 import { prisma } from "../../shared/database";
-import type { CompetitorWithLatestChange } from "./competitor.types";
+import { withLatestChange, type CompetitorWithLatestChange } from "./competitor.types";
 
-type Competitor = Prisma.CompetitorGetPayload<{}>;
+export type CreateCompetitorResult =
+  | { outcome: "created"; competitor: Competitor }
+  | { outcome: "duplicate" }
+  | { outcome: "limit_reached" };
 
-const withLatestChangeLog = {
-  changeLogs: {
-    where: { signalType: "WEBSITE" as const },
-    orderBy: { createdAt: "desc" as const },
-    take: 1,
-  },
-};
-
+/** Every query here is scoped by organizationId. An ID from another
+ *  organization behaves exactly like one that doesn't exist. */
 export const competitorRepository = {
-  create(userId: string, domain: string, name?: string): Promise<Competitor> {
-    return prisma.competitor.create({
-      data: { userId, domain, name: name ?? domain },
+  /** The organization row is locked for the length of the check, so two
+   *  requests at once can't both take the last free slot. */
+  createWithinLimit(
+    data: { organizationId: string; userId: string; domain: string; name: string },
+    limit: number
+  ): Promise<CreateCompetitorResult> {
+    return prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "organizations" WHERE "id" = ${data.organizationId} FOR UPDATE`;
+
+      const { organizationId, domain } = data;
+      if (await tx.competitor.findFirst({ where: { organizationId, domain } })) {
+        return { outcome: "duplicate" };
+      }
+      if ((await tx.competitor.count({ where: { organizationId } })) >= limit) {
+        return { outcome: "limit_reached" };
+      }
+      return { outcome: "created", competitor: await tx.competitor.create({ data }) };
     });
   },
 
-  findByUserAndDomain(userId: string, domain: string): Promise<Competitor | null> {
-    return prisma.competitor.findFirst({ where: { userId, domain } });
-  },
-
-  list(userId: string): Promise<CompetitorWithLatestChange[]> {
+  list(organizationId: string): Promise<CompetitorWithLatestChange[]> {
     return prisma.competitor.findMany({
-      where: { userId },
+      where: { organizationId },
       orderBy: { createdAt: "desc" },
-      include: withLatestChangeLog,
-    }) as unknown as Promise<CompetitorWithLatestChange[]>;
+      include: withLatestChange,
+    });
   },
 
-  findById(id: string, userId: string): Promise<CompetitorWithLatestChange | null> {
+  findById(id: string, organizationId: string): Promise<CompetitorWithLatestChange | null> {
     return prisma.competitor.findFirst({
-      where: { id, userId },
-      include: withLatestChangeLog,
-    }) as unknown as Promise<CompetitorWithLatestChange | null>;
+      where: { id, organizationId },
+      include: withLatestChange,
+    });
   },
 
-  remove(id: string, userId: string): Promise<Prisma.BatchPayload> {
-    return prisma.competitor.deleteMany({ where: { id, userId } });
+  update(
+    id: string,
+    organizationId: string,
+    data: { name?: string; status?: CompetitorStatus }
+  ): Promise<Prisma.BatchPayload> {
+    return prisma.competitor.updateMany({ where: { id, organizationId }, data });
   },
 
-  countByUser(userId: string): Promise<number> {
-    return prisma.competitor.count({ where: { userId } });
+  remove(id: string, organizationId: string): Promise<Prisma.BatchPayload> {
+    return prisma.competitor.deleteMany({ where: { id, organizationId } });
   },
 };

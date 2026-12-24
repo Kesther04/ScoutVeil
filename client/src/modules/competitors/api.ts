@@ -1,6 +1,5 @@
-// src/modules/competitors/api.ts
 import { apiClient } from "../../services/client";
-import type { Competitor, CreateCompetitorPayload } from "./types";
+import type { Competitor, CreateCompetitorPayload, UpdateCompetitorPayload } from "./types";
 
 export const competitorsApi = {
   list: async (): Promise<Competitor[]> => {
@@ -15,7 +14,11 @@ export const competitorsApi = {
 
   getById: async (id: string): Promise<Competitor> => {
     const response = await apiClient.get(`/competitors/${id}`);
-    console.log(response.data.data);
+    return response.data.data;
+  },
+
+  update: async (id: string, payload: UpdateCompetitorPayload): Promise<Competitor> => {
+    const response = await apiClient.patch(`/competitors/${id}`, payload);
     return response.data.data;
   },
 
