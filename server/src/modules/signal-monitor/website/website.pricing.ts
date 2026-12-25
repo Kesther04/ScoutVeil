@@ -10,6 +10,9 @@ const NO_PRICE =
 const COMMON_PLAN_NAMES =
   /^(?:free|starter|basic|hobby|personal|individual|solo|lite|essentials?|standard|plus|pro|professional|growth|teams?|business|premium|advanced|scale|ultimate|unlimited|enterprise|agency)(?: plan)?$/i;
 
+/** "Business 20K $140/mo": one plan sold in several sizes. */
+const PLAN_SIZE = / [\d.,]+[km]?\+?$/i;
+
 /** Headings on pricing pages that aren't plans. */
 const NOT_A_PLAN = /pricing|price|faq|question|compare|comparison|feature|testimonial|\?|:$/i;
 
@@ -36,7 +39,11 @@ export function extractPlans(text: string, headings: string[]): PricingPlan[] {
 
     // "Pro $29 / month" on a single line
     const inlineName = price ? line.split(PRICE_PATTERN)[0]!.replace(/[\s:–-]+$/, "") : "";
-    if (price && (COMMON_PLAN_NAMES.test(inlineName) || isPlanHeading(inlineName, headingSet))) {
+    if (
+      price &&
+      (COMMON_PLAN_NAMES.test(inlineName.replace(PLAN_SIZE, "")) ||
+        isPlanHeading(inlineName, headingSet))
+    ) {
       current = { name: inlineName.replace(/ plan$/i, ""), linesLeft: MAX_LINES_TO_PRICE };
     }
 

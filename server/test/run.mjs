@@ -36,6 +36,8 @@ const env = {
   BUILTWITH_API_KEY: "",
   TRUSTPILOT_API_KEY: "",
   X_BEARER_TOKEN: "",
+  SENTRY_DSN: "",
+  LOG_LEVEL: "error",
   SCRAPER_PROXIES: "",
   SCRAPER_ALLOW_PRIVATE_HOSTS: "false",
 };

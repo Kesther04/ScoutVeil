@@ -1,5 +1,5 @@
 import { logger } from "../../shared/utils/logger";
-import { USER_AGENT } from "../http/public-source";
+import { PublicSource, SourceError } from "../http/public-source";
 import { isPublicHost } from "./url-guard";
 
 const OUR_NAME = "scoutveil";
@@ -24,14 +24,17 @@ export async function isAllowedByRobots(url: string): Promise<boolean> {
 async function readRobots(origin: string): Promise<Rule[] | "none allowed"> {
   try {
     if (!(await isPublicHost(new URL(origin).hostname))) return "none allowed";
-    const response = await fetch(`${origin}/robots.txt`, {
-      headers: { "User-Agent": USER_AGENT },
-      signal: AbortSignal.timeout(15_000),
+    const site = new PublicSource({
+      name: "robots.txt",
+      baseUrl: origin,
+      timeoutMs: 15_000,
+      maxBytes: 1024 * 1024,
+      attempts: 1,
+      followsRedirectsElsewhere: true,
     });
-    if (response.status === 404 || response.status === 410) return [];
-    if (!response.ok) return "none allowed";
-    return parseRobots((await response.text()).slice(0, 500_000));
+    return parseRobots(await site.getText("/robots.txt"));
   } catch (error) {
+    if (error instanceof SourceError && error.reason === "not_found") return [];
     logger.warn("Couldn't read robots.txt", { origin, error });
     return "none allowed";
   }

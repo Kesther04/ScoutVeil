@@ -73,6 +73,13 @@ test("plans are read from headings and common names", () => {
   ]);
 });
 
+test("a plan with its size in the name keeps its own price", () => {
+  assert.deepEqual(
+    extractPlans("Personal 1K $14/mo\nPersonal 5K $30/mo", []).map((p) => p.price),
+    ["$14", "$30"]
+  );
+});
+
 const comparePricing = (next: string, headings = HEADINGS) =>
   detectChange({
     pageType: "pricing",
@@ -135,6 +142,16 @@ test("a rewritten headline is told apart from other text", () => {
   assert.deepEqual(text?.items, [{ kind: "content_changed", added: 1, removed: 0 }]);
 });
 
+test("a summary doesn't mention that nothing was removed", () => {
+  const summarize = (before: string, after: string) =>
+    detectChange({ pageType: "homepage", previous: page(before), loads: [page(after)] })?.summary;
+  assert.equal(summarize("Hi there", "Hi there\nNew text"), "Homepage text changed: 1 line added");
+  assert.equal(
+    summarize("Hi there\nOne thing\nTwo things", "Hi there"),
+    "Homepage text changed: 2 lines removed"
+  );
+});
+
 test("only what two loads agree on counts", () => {
   const compare = (previous: string, first: string, second: string) =>
     detectChange({
@@ -187,6 +204,23 @@ test("blog posts are found among other links", () => {
     { url: "https://rival.example/blog/costs", title: "How we cut costs" },
     { url: "https://rival.example/blog/series-b", title: "Our Series B" },
   ]);
+});
+
+test("bylines, menus and categories aren't mistaken for posts", () => {
+  const titles = ["How we built our editor", "Pricing pages that work", "Notes on hiring slowly"];
+  const links = [
+    { text: "See everything we build", url: "https://rival.example/blog/platform" },
+    ...titles.map((title, i) => ({
+      text: `By Ada Lovelace\n${title}`,
+      url: `https://rival.example/blog/post-${i}`,
+    })),
+    { text: "Company news", url: "https://rival.example/blog/company" },
+  ];
+  const blog = fakePage("https://rival.example/blog", { headings: titles, links });
+  assert.deepEqual(
+    extractPosts(blog).map((post) => post.title),
+    titles
+  );
 });
 
 test("new posts are reported, older ones moving onto the page aren't", () => {

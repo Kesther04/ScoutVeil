@@ -1,5 +1,6 @@
 import { Worker, type Job } from "bullmq";
 import { scraperConfig } from "../../config/scraper";
+import { runWithLogContext } from "../../shared/utils/log-context";
 import { logger } from "../../shared/utils/logger";
 import { activeScanTypes } from "../jobs";
 import { runScanJob } from "../jobs/scan-runner";
@@ -19,11 +20,15 @@ export function createWorker<Data>(
   processor: (job: Job<Data>) => Promise<unknown>,
   options: { concurrency: number }
 ): Worker<Data> {
-  const worker = new Worker<Data>(queueName, processor, {
-    connection: redisConnection,
-    prefix: queuePrefix,
-    concurrency: options.concurrency,
-  });
+  const worker = new Worker<Data>(
+    queueName,
+    (job) => runWithLogContext({ queue: queueName, jobId: job.id }, () => processor(job)),
+    {
+      connection: redisConnection,
+      prefix: queuePrefix,
+      concurrency: options.concurrency,
+    }
+  );
   worker.on("error", createRedisErrorLogger(`Worker ${queueName}`));
   worker.on("stalled", (jobId) => {
     logger.warn("Job lost its worker and will be retried", { queue: queueName, jobId });

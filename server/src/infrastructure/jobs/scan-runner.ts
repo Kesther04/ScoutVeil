@@ -1,9 +1,11 @@
 import { UnrecoverableError, type Job } from "bullmq";
 import { prisma } from "../../shared/database";
 import type { ScanType } from "../../shared/constants/scanIntervals";
+import { runWithLogContext } from "../../shared/utils/log-context";
 import { logger } from "../../shared/utils/logger";
 import type { ScanJobData } from "../queues/scan-job.types";
 import { scanProcessors } from ".";
+import { SourceError } from "../http/public-source";
 import { ScanError } from "./scan-error";
 
 /** Runs one queued scan and keeps its ScanRun row in step, so what happened
@@ -36,7 +38,9 @@ export async function runScanJob(job: Job<ScanJobData>): Promise<void> {
   }
 
   try {
-    const details = await processor(target);
+    const details = await runWithLogContext({ scanType, domain: target.domain }, () =>
+      processor(target)
+    );
     await prisma.scanRun.updateMany({
       where: { id: scanRunId },
       data: { status: "SUCCESS", finishedAt: new Date(), errorMessage: null, details },
@@ -56,12 +60,17 @@ export async function runScanJob(job: Job<ScanJobData>): Promise<void> {
         ...(error instanceof ScanError ? { details: error.details } : {}),
       },
     });
-    logger.warn(isFinal ? "Scan failed" : "Scan failed, will retry", {
-      scanType,
-      domain: target.domain,
-      attempt,
-      error,
-    });
+    // A site that can't be read is part of the job. Anything else is a bug.
+    const isExpected = error instanceof ScanError || error instanceof SourceError;
+    logger[isFinal && !isExpected ? "error" : "warn"](
+      isFinal ? "Scan failed" : "Scan failed, will retry",
+      {
+        scanType,
+        domain: target.domain,
+        attempt,
+        error,
+      }
+    );
     throw isFinal ? new UnrecoverableError(message) : error;
   }
 }

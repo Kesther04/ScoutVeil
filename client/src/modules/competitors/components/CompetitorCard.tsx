@@ -33,7 +33,9 @@ export default function CompetitorCard({ competitor }: CompetitorCardProps): Rea
           {competitor.status === "paused" && <Badge tone="neutral">Paused</Badge>}
           {competitor.threat && <ThreatScoreBadge threat={competitor.threat} />}
         </div>
-        <p className="text-xs text-[#94A3B8] truncate mt-0.5">{competitor.domain}</p>
+        {competitor.name && competitor.name !== competitor.domain && (
+          <p className="text-xs text-[#94A3B8] truncate mt-0.5">{competitor.domain}</p>
+        )}
       </div>
 
       <div className="hidden sm:flex flex-col items-end min-w-0 max-w-[45%]">

@@ -1,14 +1,24 @@
-import rateLimit from "express-rate-limit";
+import rateLimit, { type Options } from "express-rate-limit";
 import { env } from "../../config/env";
 
-function createLimiter(windowMs: number, limit: number, message: string) {
+/** Off in tests, which send far more requests than a person would. The tests
+ *  about the limits themselves switch it back on. */
+export const rateLimiting = { enabled: env.NODE_ENV !== "test" };
+
+function createLimiter(
+  windowMs: number,
+  limit: number,
+  message: string,
+  options: Partial<Options> = {}
+) {
   return rateLimit({
     windowMs,
     limit,
     standardHeaders: true,
     legacyHeaders: false,
     message: { message },
-    skip: () => env.NODE_ENV === "test",
+    skip: () => !rateLimiting.enabled,
+    ...options,
   });
 }
 
@@ -19,6 +29,15 @@ export const authRateLimiter = createLimiter(
   15 * MINUTE,
   10,
   "Too many attempts. Please try again later."
+);
+
+/** Counts wrong passwords per account, so that guessing from many addresses at
+ *  once is stopped too. Must run after validate, which tidies the email. */
+export const loginFailureRateLimiter = createLimiter(
+  15 * MINUTE,
+  20,
+  "Too many failed sign-ins for this account. Try again in 15 minutes, or reset your password.",
+  { keyGenerator: (req) => req.body.email, skipSuccessfulRequests: true }
 );
 
 /** Looser limiter for /auth/me, /auth/refresh and /auth/logout, which fire on every page load. */

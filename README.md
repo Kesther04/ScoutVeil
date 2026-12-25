@@ -68,6 +68,7 @@ Useful server commands:
 | Command | What it does |
 | --- | --- |
 | `npm test` | Test suite, against the Docker Postgres and Redis |
+| `npm audit --omit=dev` | Known holes in the packages that run in production |
 | `npm run queues:status` | Queue sizes, stuck scans and recent failures |
 | `npm run scraper:check` | Tries the scraper on five real sites. Pass domains to try your own |
 | `npm run worker` | Runs scans in their own process. Set `RUN_WORKERS=false` on the API |
@@ -162,6 +163,33 @@ emailed to them.
 Suggestions pass the same checks as the digest. Without a language model, or when its
 answers fail, a standard suggestion for that kind of change is used. The model knows
 nothing about your own product, so read its advice as a starting point.
+
+## Security
+
+| Risk | What is done about it |
+| --- | --- |
+| One organization reading another's data | The organization comes from the database on every request, never from the client, and every query is limited to it. `test/tenant-isolation.test.ts` tries every endpoint as an outsider |
+| Pointing the scraper at internal addresses | The browser can only reach the network through a gate (`guard-proxy.ts`) that looks each host up, refuses private addresses, and connects to the address it checked. Redirects, frames and scripts go through it too. With `SCRAPER_PROXIES`, that proxy makes the connections instead, so only use one that can't reach your network |
+| Guessing passwords | 10 attempts per address and 20 failures per account in 15 minutes |
+| Flooding the API | 120 requests a minute per address, and 30 new competitors per 15 minutes |
+| Malicious input | Every body is checked against a schema, after hidden and control characters are removed. Queries are parameterised, and HTML is escaped where it is shown |
+| Leaked keys | Keys live in `.env`, which Git ignores. A test fails when something like a key appears in the code |
+
+Limits are counted in each API process, so running several multiplies them.
+
+## Logs and error monitoring
+
+Logs are one JSON object per line in production and plain text in development.
+Every line about a request carries its `requestId`, which is also sent back as the
+`X-Request-Id` header; lines about a scan carry the job, scan type and domain.
+Passwords, tokens and keys are removed. `LOG_LEVEL=debug` adds every request.
+
+To be told about errors, create two [Sentry](https://sentry.io) projects and set
+`SENTRY_DSN` on the server and `VITE_SENTRY_DSN` on the client. Without them errors
+are only logged. A site that can't be read is a warning, not an error.
+
+`GET /health` answers 200, or 503 while the database can't be reached. Point an
+uptime check at it.
 
 ## Built By
 

@@ -55,7 +55,9 @@ export class PublicSource {
   async getJson<T>(path: string, params: Record<string, string> = {}): Promise<T> {
     const text = await this.getText(path, params);
     try {
-      return JSON.parse(text) as T;
+      // Postgres can't store null characters, and one post with one in it would
+      // fail a whole scan
+      return JSON.parse(text.replace(/(?<!\\)((?:\\\\)*)\\u0000/g, "$1")) as T;
     } catch {
       throw this.error("invalid", "the response wasn't valid JSON");
     }

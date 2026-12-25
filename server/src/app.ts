@@ -12,11 +12,18 @@ import {
   threatScoreRoutes,
 } from "./modules/ai-interpretation";
 import { competitorRouter, dashboardRoutes } from "./modules/competitors";
-import { errorMiddleware } from "./shared/middlewares/error.middleware";
+import {
+  errorMiddleware,
+  notFoundMiddleware,
+  rejectNulMiddleware,
+} from "./shared/middlewares/error.middleware";
+import { sessionRateLimiter } from "./shared/middlewares/rate-limit.middleware";
+import { requestLogMiddleware } from "./shared/middlewares/request-log.middleware";
 import { osintRoutes } from "./modules/osint";
 import { orgRoutes } from "./modules/organizations";
 import { searchRoutes } from "./modules/search";
 import { AppError } from "./shared/utils/appError";
+import { healthController } from "./shared/utils/health";
 import {
   companyRoutes,
   historyRoutes,
@@ -31,9 +38,7 @@ const app = express();
 app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
 // Middlewares
-app.use(express.json());
-
-app.use(cookieParser());
+app.use(requestLogMiddleware);
 
 app.use(helmet());
 
@@ -55,15 +60,25 @@ app.use(
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
+    exposedHeaders: ["X-Request-Id"],
     preflightContinue: false,
     optionsSuccessStatus: 204,
   })
 );
 
+// After CORS, so the browser may read the answer when a body is refused
+app.use(rejectNulMiddleware);
+
+app.use(express.json());
+
+app.use(cookieParser());
+
 // Routes
 app.get("/", (_, res) => {
   res.json({ message: "Welcome to the ScoutVeil AI server!" });
 });
+
+app.get("/health", sessionRateLimiter, healthController);
 
 // Module routers method
 app.use("/auth", authRouter);
@@ -84,6 +99,7 @@ app.use("/ai/alerts", alertRoutes);
 app.use("/osint", osintRoutes);
 app.use("/search", searchRoutes);
 
+app.use(notFoundMiddleware);
 app.use(errorMiddleware);
 
 export default app;

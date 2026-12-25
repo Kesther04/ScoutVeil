@@ -3,6 +3,7 @@ import { createBrowserRouter } from "react-router-dom";
 import Layout from "./layout";
 import { AuthPage, ProtectedRoute } from "../modules/auth";
 import Home from "./Home";
+import ErrorPage from "./ErrorPage";
 import Fallback from "./FallBack";
 import DashboardShell from "./DashboardShell";
 import { DashboardPage } from "../modules/dashboard";
@@ -17,6 +18,7 @@ const comingSoonPaths = ["/terms", "/privacy"];
 export const router = createBrowserRouter([
   {
     element: <Layout />,
+    errorElement: <ErrorPage />,
     children: [
       { path: "/", element: <Home /> },
       { path: "/auth/login", element: <AuthPage /> },

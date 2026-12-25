@@ -4,6 +4,7 @@ import { validate } from "../../shared/middlewares/validate.middleware";
 import { requireAuth } from "../../shared/middlewares/auth.middleware";
 import {
   authRateLimiter,
+  loginFailureRateLimiter,
   sessionRateLimiter,
 } from "../../shared/middlewares/rate-limit.middleware";
 import { asyncHandler } from "../../shared/utils/asyncHandler";
@@ -27,7 +28,13 @@ router.post(
   validate(registerSchema),
   asyncHandler(authController.register)
 );
-router.post("/login", authRateLimiter, validate(loginSchema), asyncHandler(authController.login));
+router.post(
+  "/login",
+  authRateLimiter,
+  validate(loginSchema),
+  loginFailureRateLimiter,
+  asyncHandler(authController.login)
+);
 router.post(
   "/google",
   authRateLimiter,
@@ -37,6 +44,7 @@ router.post(
 
 router.post(
   "/complete-profile",
+  sessionRateLimiter,
   requireAuth,
   validate(completeProfileSchema),
   asyncHandler(authController.completeProfile)

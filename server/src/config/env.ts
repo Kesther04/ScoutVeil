@@ -40,6 +40,11 @@ const envSchema = z
     TRUSTPILOT_API_KEY: optionalString,
     X_BEARER_TOKEN: optionalString,
 
+    /** The least serious level that is logged. "debug" adds every request. */
+    LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+    /** Sends errors to Sentry. Without it they are only logged. */
+    SENTRY_DSN: optionalString,
+
     /** Run queue workers inside the API process. Set to false when a separate
      *  `npm run worker` process handles them. */
     RUN_WORKERS: z.stringbool().default(true),

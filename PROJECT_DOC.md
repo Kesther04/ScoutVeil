@@ -426,12 +426,16 @@ BACKEND STRUCTURE
     │   ├── middlewares/
     │   │   ├── auth.middleware.ts
     │   │   ├── error.middleware.ts
+    │   │   ├── request-log.middleware.ts                   # request IDs, one line per request
     │   │   ├── validate.middleware.ts
     │   │   ├── rate-limit.middleware.ts
     │   │   └── tenant.middleware.ts
     │   │
     │   ├── utils/
-    │   │   ├── logger.ts
+    │   │   ├── logger.ts                                   # JSON in production, hides secrets
+    │   │   ├── log-context.ts                              # request and job fields on every line
+    │   │   ├── sanitize.ts                                 # removes hidden characters from input
+    │   │   ├── health.ts                                   # GET /health
     │   │   ├── date.ts
     │   │   ├── diff.ts                                     # shared text-diff utility
     │   │   ├── domainParser.ts
@@ -489,10 +493,13 @@ BACKEND STRUCTURE
     │   │   ├── robots.ts                                     # robots.txt rules, for other people's sites
     │   │   ├── page-fetcher.ts                               # shared page loading, retries, failure reasons
     │   │   ├── domain-limiter.ts                             # per-domain rate limit
-    │   │   └── url-guard.ts                                  # blocks private addresses
+    │   │   ├── guard-proxy.ts                                # the browser's only way to the network
+    │   │   └── url-guard.ts                                  # which addresses are public
     │   │
     │   ├── proxy/
     │   │   └── proxy-rotator.ts                              # for scraping reliability
+    │   │
+    │   ├── monitoring.ts                                     # Sentry, crash handling
     │   │
     │   └── events/
     │       ├── competitor.events.ts
@@ -522,7 +529,7 @@ to start redis through docker:
 - docker ps 
 
 
-SET UP LATER (keys go in server/.env, restart the server after adding one)
+SET UP LATER (keys go in server/.env unless it says otherwise, restart the server after adding one)
 
 1. Resend: password resets, alerts and weekly digests by email
    Without it: emails are only logged, nobody receives them. Needed before real users sign up.
@@ -556,5 +563,11 @@ SET UP LATER (keys go in server/.env, restart the server after adding one)
 - Then to build: checkout, a webhook that switches Organization.plan, cancelling, invoices
 - Until then a plan can only be changed in the database (organizations.plan = 'PAID')
 
-None of the first three has been tried with a real key yet. After adding one, check the server
+5. Sentry: being told about errors
+   Without it: errors are only in the server log, and errors in people's browsers are lost.
+- Create two projects at https://sentry.io, one "Express" and one "React"
+- SENTRY_DSN=... in server/.env, VITE_SENTRY_DSN=... in client/.env
+- Nothing about the user, the page address or the request is sent
+
+None of these keys has been tried for real yet. After adding one, check the server
 log, and the Social or Reviews tab in Signal Monitor for X and Trustpilot.

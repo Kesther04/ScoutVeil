@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import dns from "node:dns/promises";
 import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
+import net, { type AddressInfo } from "node:net";
 import { after, before, mock, test } from "node:test";
 import { scraperConfig } from "../src/config/scraper";
 import { ProxyRotator } from "../src/infrastructure/proxy/proxy-rotator";
@@ -12,6 +12,7 @@ import { isPublicAddress, isPublicHost } from "../src/infrastructure/scraper/url
 let server: Server;
 let baseUrl: string;
 let flakyHits = 0;
+let internalHits = 0;
 
 const html = (body: string) => `<!doctype html><title>Test</title><body>${body}</body>`;
 
@@ -47,6 +48,17 @@ before(async () => {
         return flakyHits === 1 ? req.socket.destroy() : res.end(html("Recovered"));
       case "/to-private":
         return res.writeHead(302, { Location: `${baseUrl}/internal` }).end();
+      case "/internal":
+        internalHits++;
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        return res.end("SECRET");
+      case "/sneaky":
+        return res.end(
+          html(`<main>Welcome</main><iframe src="/to-private"></iframe><script>
+            fetch("/to-private").then((r) => r.text()).catch(() => "refused")
+              .then((text) => (document.querySelector("main").textContent += " " + text));
+          </script>`)
+        );
       default:
         return res.end(html("Hello"));
     }
@@ -100,6 +112,11 @@ test("private addresses are refused", async () => {
     "::1",
     "::ffff:10.0.0.1",
     "fd00::1",
+    "fe80::1",
+    "64:ff9b::10.0.0.1",
+    "2002:7f00:1::",
+    "2001:db8::1",
+    "203.0.113.5",
     "not-an-ip",
   ]) {
     assert.equal(isPublicAddress(address), false, address);
@@ -117,25 +134,56 @@ test("private addresses are refused", async () => {
   }
 });
 
-test("a public site can't lead the browser to a private address", async () => {
-  // public.test looks public to our DNS check but connects to this machine.
-  const lookup = mock.method(dns, "lookup", async () => [{ address: "93.184.215.14", family: 4 }]);
-  const args = scraperConfig.launchArgs;
-  scraperConfig.launchArgs = [...args, "--host-resolver-rules=MAP public.test 127.0.0.1"];
-  const site = baseUrl.replace("127.0.0.1", "public.test");
+/** Makes hostnames look public to our check, while connecting to them ends up
+ *  at this machine, where the test server is. */
+async function withFakeDns(answers: Record<string, string[]>, run: () => Promise<void>) {
+  const asked = new Map<string, number>();
+  const lookup = mock.method(dns, "lookup", async (host: string) => {
+    const count = asked.get(host) ?? 0;
+    asked.set(host, count + 1);
+    const known = answers[host] ?? ["93.184.215.14"];
+    return [{ address: known[Math.min(count, known.length - 1)]!, family: 4 }];
+  });
+  const connect = net.connect.bind(net);
+  const connecting = mock.method(net, "connect", (options: net.TcpNetConnectOpts) =>
+    connect(options.host && options.host in answers ? { ...options, host: "127.0.0.1" } : options)
+  );
+  scraperConfig.allowPrivateHosts = false;
   try {
-    assert.ok((await fetchPage(`${site}/`)).ok, "the mapping itself works");
-
-    scraperConfig.allowPrivateHosts = false;
-    for (const path of ["/to-private", "/"]) {
-      const result = await fetchPage(site + path);
-      assert.equal(result.ok ? "ok" : result.reason, "unsafe", path);
-    }
+    await run();
   } finally {
     scraperConfig.allowPrivateHosts = true;
-    scraperConfig.launchArgs = args;
     lookup.mock.restore();
+    connecting.mock.restore();
   }
+}
+
+const PUBLIC = "93.184.215.14";
+
+test("a public site can't lead the browser to a private address", async () => {
+  await withFakeDns({ "public.test": [PUBLIC] }, async () => {
+    const site = baseUrl.replace("127.0.0.1", "public.test");
+    assert.ok((await fetchPage(`${site}/`)).ok, "the mapping itself works");
+
+    internalHits = 0;
+    const redirected = await fetchPage(`${site}/to-private`);
+    assert.equal(redirected.ok ? "ok" : redirected.reason, "unsafe");
+
+    // The page is fine, but its script and frame go somewhere internal
+    const page = await fetchPage(`${site}/sneaky`);
+    assert.ok(page.ok);
+    assert.equal(page.text, "Welcome refused");
+    assert.equal(internalHits, 0, "the internal address never heard from us");
+  });
+});
+
+test("a domain that changes its answer after the check is still refused", async () => {
+  await withFakeDns({ "rebind.test": [PUBLIC, "127.0.0.1"] }, async () => {
+    internalHits = 0;
+    const result = await fetchPage(`${baseUrl.replace("127.0.0.1", "rebind.test")}/internal`);
+    assert.equal(result.ok ? "ok" : result.reason, "unsafe");
+    assert.equal(internalHits, 0);
+  });
 });
 
 test("visits to one domain are spaced out, other domains aren't", async () => {

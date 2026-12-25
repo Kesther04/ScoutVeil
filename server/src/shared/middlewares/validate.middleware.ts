@@ -1,15 +1,16 @@
 import type { NextFunction, Request, Response } from "express";
 import type { ZodSchema } from "zod";
 import { AppError } from "../utils/appError";
+import { sanitizeInput } from "../utils/sanitize";
 
 /**
- * Validates req.body against a Zod schema. On failure, throws an AppError
+ * Cleans req.body and validates it against a Zod schema. On failure, throws an AppError
  * with a `fieldErrors` map shaped as { [field]: message } — matches
  * AuthFieldErrors on the frontend so form fields can highlight individually.
  */
 export function validate(schema: ZodSchema) {
   return (req: Request, _res: Response, next: NextFunction) => {
-    const result = schema.safeParse(req.body);
+    const result = schema.safeParse(sanitizeInput(req.body));
 
     if (!result.success) {
       const fieldErrors: Record<string, string> = {};

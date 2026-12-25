@@ -14,37 +14,54 @@ for (const [network, prefix] of [
   ["169.254.0.0", 16],
   ["172.16.0.0", 12],
   ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
   ["192.168.0.0", 16],
   ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
   ["224.0.0.0", 4],
   ["240.0.0.0", 4],
 ] as const) {
   blocked.addSubnet(network, prefix, "ipv4");
 }
+/** Of IPv6, only the range handed out for the public internet is allowed. The
+ *  exceptions inside it are test networks and addresses that wrap an IPv4 one,
+ *  which could be private. */
+const publicIPv6 = new BlockList();
+publicIPv6.addSubnet("2000::", 3, "ipv6");
 for (const [network, prefix] of [
-  ["::", 128],
-  ["::1", 128],
-  ["64:ff9b::", 96],
-  ["fc00::", 7],
-  ["fe80::", 10],
-  ["ff00::", 8],
+  ["2001::", 23],
+  ["2001:db8::", 32],
+  ["2002::", 16],
 ] as const) {
   blocked.addSubnet(network, prefix, "ipv6");
 }
 
 export function isPublicAddress(address: string): boolean {
-  const version = isIP(address);
-  if (version === 0) return false;
-  // BlockList matches IPv4-mapped IPv6 (::ffff:10.0.0.1) against IPv4 rules.
-  return !blocked.check(address, version === 6 ? "ipv6" : "ipv4");
+  switch (isIP(address)) {
+    case 4:
+      return !blocked.check(address, "ipv4");
+    case 6:
+      return publicIPv6.check(address, "ipv6") && !blocked.check(address, "ipv6");
+    default:
+      return false;
+  }
 }
 
-/** True only when every address the host resolves to is public. */
-export async function isPublicHost(hostname: string): Promise<boolean> {
-  if (scraperConfig.allowPrivateHosts) return true;
+export type ResolvedAddress = { address: string; family: number };
 
+/** Where a host is, or null unless every address it resolves to is public.
+ *  Throws when there is no such host. */
+export async function resolvePublicHost(hostname: string): Promise<ResolvedAddress[] | null> {
   const host = hostname.replace(/^\[|\]$/g, "");
-  if (isIP(host)) return isPublicAddress(host);
-  const addresses = await lookup(host, { all: true });
-  return addresses.length > 0 && addresses.every(({ address }) => isPublicAddress(address));
+  const addresses = isIP(host)
+    ? [{ address: host, family: isIP(host) }]
+    : await lookup(host, { all: true });
+  const isAllowed =
+    scraperConfig.allowPrivateHosts || addresses.every(({ address }) => isPublicAddress(address));
+  return addresses.length > 0 && isAllowed ? addresses : null;
+}
+
+export async function isPublicHost(hostname: string): Promise<boolean> {
+  return (await resolvePublicHost(hostname)) !== null;
 }

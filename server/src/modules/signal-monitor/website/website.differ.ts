@@ -236,11 +236,18 @@ function describeItem(item: ChangeItem, label: string): string {
     case "post_published":
       return `New blog post: "${item.title}"`;
     case "content_changed": {
-      const lines = item.added === 1 ? "line" : "lines";
-      return `${label} text changed: ${item.added} ${lines} added, ${item.removed} removed`;
+      const parts = [
+        ...(item.added ? [`${countLines(item.added)} added`] : []),
+        ...(item.removed
+          ? [`${item.added ? item.removed : countLines(item.removed)} removed`]
+          : []),
+      ];
+      return `${label} text changed: ${parts.join(", ")}`;
     }
   }
 }
+
+const countLines = (count: number) => `${count} ${count === 1 ? "line" : "lines"}`;
 
 function listPrices(prices: string[]): string {
   const more = prices.length > 4 ? ` and ${prices.length - 4} more` : "";

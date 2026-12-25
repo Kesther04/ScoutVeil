@@ -26,14 +26,27 @@ test("OSINT code has no way to reach a competitor's servers", () => {
   }
 });
 
+const BROWSER_GATE = "src/infrastructure/scraper/guard-proxy.ts";
+
+test("only the page fetcher can use the browser's gate", () => {
+  const users = read("src/**/*.ts").filter(({ code }) =>
+    importsOf(code).some((name) => name.endsWith("/guard-proxy"))
+  );
+  assert.deepEqual(
+    users.map(({ file }) => file),
+    ["src/infrastructure/scraper/page-fetcher.ts"]
+  );
+});
+
 test("nothing in the server opens raw connections or runs scanners", () => {
   for (const { file, code } of read("src/**/*.ts")) {
     const imports = importsOf(code);
     for (const name of ["tls", "dgram", "child_process"]) {
       assert.ok(!imports.includes(name), `${file} imports ${name}`);
     }
-    // Checking whether text is an IP address is all "net" is used for
-    if (imports.includes("net")) {
+    // Checking whether text is an IP address is all "net" is used for, except
+    // in the gate that the browser's own page loads go through
+    if (imports.includes("net") && file !== BROWSER_GATE) {
       assert.doesNotMatch(code, /createConnection|new Socket|\bconnect\(/, file);
     }
   }

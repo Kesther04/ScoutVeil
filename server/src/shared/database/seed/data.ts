@@ -388,7 +388,7 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
         daysAgo: 30,
         pageType: "homepage",
         severity: "LOW",
-        summary: "Homepage text changed: 2 lines added, 0 removed",
+        summary: "Homepage text changed: 2 lines added",
         changes: [{ kind: "content_changed", added: 2, removed: 0 }],
         removed: [],
         added: ["New: Beaconly Mobile is in private beta", "Join the waitlist"],

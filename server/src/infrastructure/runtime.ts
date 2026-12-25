@@ -2,6 +2,7 @@ import type { Worker } from "bullmq";
 import { initScheduler } from "../config/scheduler";
 import { prisma } from "../shared/database";
 import { logger } from "../shared/utils/logger";
+import { flushMonitoring } from "./monitoring";
 import { startAlertWorker } from "./jobs/alert.job";
 import { startThreatScoreWorker } from "./jobs/threat-score.job";
 import { startDigestWorker } from "./jobs/weekly-digest.job";
@@ -38,9 +39,11 @@ export function handleShutdown(workers: Worker[], closeServer?: () => Promise<vo
       await Promise.all(workers.map((worker) => worker.close()));
       await closeQueues();
       await prisma.$disconnect();
+      await flushMonitoring();
       process.exit(0);
     } catch (error) {
       logger.error("Shutdown failed", { error });
+      await flushMonitoring();
       process.exit(1);
     }
   };

@@ -7,7 +7,8 @@ import { getRandomUserAgent } from "../../shared/utils/userAgentRotator";
 import { proxyRotator, type Proxy } from "../proxy/proxy-rotator";
 import { Semaphore } from "../../shared/utils/semaphore";
 import { domainLimiter } from "./domain-limiter";
-import { isPublicAddress, isPublicHost } from "./url-guard";
+import { startGuardProxy, type GuardProxy } from "./guard-proxy";
+import { isPublicHost } from "./url-guard";
 
 export type PageFailureReason =
   | "blocked" // bot protection, CAPTCHA, 401/403/429
@@ -121,6 +122,7 @@ async function attemptFetch(
   const release = await browserSlots.acquire();
   let browser: Browser | undefined;
   let budget: NodeJS.Timeout | undefined;
+  let guard: GuardProxy | undefined;
 
   try {
     const { hostname } = new URL(url);
@@ -129,14 +131,16 @@ async function attemptFetch(
     }
     await domainLimiter.waitForTurn(hostname);
 
+    // An outside proxy looks hosts up on its own network, not on ours
+    guard = proxy ? undefined : await startGuardProxy();
     browser = await chromium.launch({
       headless: true,
       args: scraperConfig.launchArgs,
       timeout: scraperConfig.launchTimeoutMs,
-      ...(proxy ? { proxy } : {}),
+      proxy: proxy ?? { server: guard!.server },
     });
 
-    const visit = visitPage(browser, url, proxy !== null, options);
+    const visit = visitPage(browser, url, options);
     // If the budget wins the race, the visit rejects once the browser closes.
     visit.catch(() => undefined);
     return await Promise.race([
@@ -149,10 +153,15 @@ async function attemptFetch(
       }),
     ]);
   } catch (error) {
-    return classifyError(url, error);
+    const failure = classifyError(url, error);
+    // A refused tunnel looks like any other broken connection to the browser
+    return failure.reason === "network" && guard?.refused.size
+      ? fail(url, "unsafe", "The page led to a private address")
+      : failure;
   } finally {
     clearTimeout(budget);
     await browser?.close().catch(() => undefined);
+    guard?.close();
     release();
   }
 }
@@ -160,7 +169,6 @@ async function attemptFetch(
 async function visitPage(
   browser: Browser,
   url: string,
-  usesProxy: boolean,
   options: FetchOptions
 ): Promise<PageResult> {
   const context = await browser.newContext({
@@ -196,7 +204,7 @@ async function visitPage(
 
   // Redirects aren't re-checked by context.route, so check where we landed
   // before reading anything from the page.
-  if (!(await landedOnPublicHost(response, usesProxy))) {
+  if (!(await landedOnPublicHost(response))) {
     return fail(url, "unsafe", "The page redirected to a private address");
   }
 
@@ -306,19 +314,15 @@ async function readStructuredData(page: Page): Promise<unknown[]> {
   ];
 }
 
-async function landedOnPublicHost(response: Response, usesProxy: boolean): Promise<boolean> {
+async function landedOnPublicHost(response: Response): Promise<boolean> {
   if (scraperConfig.allowPrivateHosts) return true;
 
   for (let request = response.request(); ;) {
     if (!(await isPublicHost(new URL(request.url()).hostname))) return false;
     const previous = request.redirectedFrom();
-    if (!previous) break;
+    if (!previous) return true;
     request = previous;
   }
-  // The address really connected to, in case DNS answered differently the
-  // second time. Behind a proxy this is just the proxy.
-  const server = usesProxy ? null : await response.serverAddr();
-  return !server || isPublicAddress(server.ipAddress.replace(/^\[|\]$/g, ""));
 }
 
 function classifyResponse(

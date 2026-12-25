@@ -4,6 +4,8 @@ import type { BlogPost } from "./website.types";
 
 const NOT_A_POST =
   /\/(?:category|categories|tags?|topics?|authors?|page|search|archive|feed)(?:\/|$)/i;
+/** "Jan 5, 2026" alone, or after a name as in "Ada Lovelace · Jan 5, 2026". */
+const BYLINE = /(?:^|[·•|–—-])\s*(?:\p{L}{3,9}\.? \d{1,2}|\d{1,2} \p{L}{3,9}\.?),? \d{4}$/u;
 const CALL_TO_ACTION = /^(?:read|learn|see|view|continue)\b.{0,20}$/i;
 
 /** Finds the posts a blog index links to, in page order. */
@@ -11,7 +13,7 @@ export function extractPosts(page: FetchedPage): BlogPost[] {
   const blog = new URL(page.finalUrl);
   const root = blog.pathname.replace(/\/+$/, "");
   const headings = new Set(page.headings);
-  const posts = new Map<string, BlogPost>();
+  const found: (BlogPost & { isHeading: boolean })[] = [];
 
   for (const link of page.links) {
     const { hostname, pathname } = new URL(link.url);
@@ -23,21 +25,35 @@ export function extractPosts(page: FetchedPage): BlogPost[] {
 
     const url = stripUrl(link.url).replace(/\/+$/, "");
     const title = pickTitle(link.text, headings);
-    if (title && !posts.has(url)) posts.set(url, { url, title });
+    if (title) found.push({ url, ...title });
+  }
+
+  // Where posts are marked up as headings, links above the first one are menus
+  const isMarkedUp = found.filter(({ isHeading }) => isHeading).length >= 3;
+  const start = isMarkedUp ? found.findIndex(({ isHeading }) => isHeading) : 0;
+  const posts = new Map<string, BlogPost>();
+  for (const { url, title, isHeading } of found.slice(start)) {
+    // "Product launches" that isn't a heading there is a category
+    if (isMarkedUp && !isHeading && title.split(" ").length < 4) continue;
+    if (isHeading || !posts.has(url)) posts.set(url, { url, title });
   }
   return [...posts.values()].slice(0, 100);
 }
 
 /** A card's link text is often "Product / How we did it / Jan 5 / Read more". */
-function pickTitle(text: string, headings: Set<string>): string | null {
+function pickTitle(
+  text: string,
+  headings: Set<string>
+): { title: string; isHeading: boolean } | null {
   const lines = text
     .split("\n")
     .map((line) => line.replace(/\s+/g, " ").trim())
-    .filter((line) => line && !CALL_TO_ACTION.test(line));
+    .filter((line) => line && !CALL_TO_ACTION.test(line) && !BYLINE.test(line));
   const heading = lines.find((line) => headings.has(line));
   const longest = [...lines].sort((a, b) => b.length - a.length)[0];
   const title = heading ?? longest;
-  return title && title.split(" ").length >= 2 ? title.slice(0, 200) : null;
+  if (!title || title.split(" ").length < 2) return null;
+  return { title: title.slice(0, 200), isHeading: heading !== undefined };
 }
 
 /** Posts that weren't there before. Only those listed above a post we already
