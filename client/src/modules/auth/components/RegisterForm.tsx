@@ -140,11 +140,12 @@ export default function RegisterForm() {
           />
           <span>
             I agree to ScoutVeil's{" "}
-            <a href="/terms" className="text-[#F0B96B] hover:underline">
+            {/* In a new tab, so the filled-in form isn't lost */}
+            <a href="/terms" target="_blank" rel="noreferrer" className="text-[#F0B96B] hover:underline">
               Terms of Service
             </a>{" "}
             and{" "}
-            <a href="/privacy" className="text-[#F0B96B] hover:underline">
+            <a href="/privacy" target="_blank" rel="noreferrer" className="text-[#F0B96B] hover:underline">
               Privacy Policy
             </a>
             .

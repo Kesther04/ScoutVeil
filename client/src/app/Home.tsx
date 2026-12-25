@@ -814,7 +814,17 @@ function Footer() {
       </div>
 
       <div className="max-w-350 mx-auto mt-12 pt-8 border-t border-white/5">
-        <p className="text-xs text-[#94A3B8]">Public sources only. No active scanning.</p>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-xs text-[#94A3B8]">
+          <p>Public sources only. No active scanning.</p>
+          <div className="flex gap-6">
+            <Link to="/terms" className="hover:text-[#E4E2ED] transition-colors">
+              Terms
+            </Link>
+            <Link to="/privacy" className="hover:text-[#E4E2ED] transition-colors">
+              Privacy
+            </Link>
+          </div>
+        </div>
       </div>
     </footer>
   );

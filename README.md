@@ -6,6 +6,8 @@ ScoutVeil watches your competitors' websites, hiring, public posts and public re
 every day, scores how much of a threat each one is, and explains the week in plain
 language every Monday.
 
+**Live: [scoutveil.vercel.app](https://scoutveil.vercel.app)**
+
 [The problem](#the-problem) · [Signals](#the-three-signal-layers) ·
 [Threat score](#how-the-threat-score-works) · [Digest](#how-the-weekly-digest-works) ·
 [Stack](#stack) · [Limitations](#limitations) · [Run it](#run-it-locally)

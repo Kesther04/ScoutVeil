@@ -65,3 +65,32 @@ test("rename, pause and remove", async () => {
   assert.equal((await app.request("DELETE", path, session)).status, 204);
   assert.equal((await app.request("GET", path, session)).status, 404);
 });
+
+test("removing a competitor, or the whole account, leaves no scan records behind", async () => {
+  const [session, other] = await Promise.all([app.register(), app.register()]);
+  const addScanned = async (owner: typeof session, domain: string) => {
+    const { id } = (await add(owner, domain)).body.data;
+    await prisma.scanRun.create({
+      data: { competitorId: id, organizationId: owner.organizationId, jobName: "website-scan" },
+    });
+    return id as string;
+  };
+  const count = (organizationId: string) => prisma.scanRun.count({ where: { organizationId } });
+
+  const first = await addScanned(session, "rival.example");
+  await addScanned(session, "rival2.example");
+  await addScanned(other, "rival.example");
+  const others = await count(other.organizationId);
+
+  // Someone else asking must not delete anything
+  await app.request("DELETE", `/competitors/${first}`, other);
+  assert.ok(await prisma.scanRun.count({ where: { competitorId: first } }));
+
+  await app.request("DELETE", `/competitors/${first}`, session);
+  assert.equal(await prisma.scanRun.count({ where: { competitorId: first } }), 0);
+  assert.ok(await count(session.organizationId), "the other competitor keeps its records");
+
+  await app.request("DELETE", "/auth/me", { ...session, body: { confirmation: "password123" } });
+  assert.equal(await count(session.organizationId), 0);
+  assert.equal(await count(other.organizationId), others);
+});

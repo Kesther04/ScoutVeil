@@ -4,7 +4,8 @@ import Layout from "./layout";
 import { AuthPage, ProtectedRoute } from "../modules/auth";
 import Home from "./Home";
 import ErrorPage from "./ErrorPage";
-import Fallback from "./FallBack";
+import PrivacyPage from "./legal/PrivacyPage";
+import TermsPage from "./legal/TermsPage";
 import DashboardShell from "./DashboardShell";
 import { DashboardPage } from "../modules/dashboard";
 import { CompetitorsPage, CompetitorDetailsPage } from "../modules/competitors";
@@ -12,8 +13,6 @@ import { AlertsPage, DigestPage } from "../modules/ai-interpretation";
 import { OsintPage } from "../modules/osint";
 import { BillingPage, SettingsPage } from "../modules/settings";
 import { SignalMonitorPage, ChangeHistoryPage } from "../modules/signal-monitor";
-
-const comingSoonPaths = ["/terms", "/privacy"];
 
 export const router = createBrowserRouter([
   {
@@ -26,7 +25,8 @@ export const router = createBrowserRouter([
       { path: "/auth/forgot-password", element: <AuthPage /> },
       { path: "/auth/reset-password", element: <AuthPage /> },
       { path: "/auth/complete-profile", element: <AuthPage /> },
-      ...comingSoonPaths.map((path) => ({ path, element: <Fallback /> })),
+      { path: "/terms", element: <TermsPage /> },
+      { path: "/privacy", element: <PrivacyPage /> },
       {
         element: <ProtectedRoute />,
         children: [

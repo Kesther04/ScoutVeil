@@ -12,6 +12,8 @@ FRONTEND STRUCTURE
     |   ├── FallBack.tsx
     |   ├── DashboardShell.tsx
     |   ├── Home.tsx
+    |   ├── ErrorPage.tsx
+    |   ├── legal/                                # terms and privacy policy
     │   └── layout.tsx
     |   
     │

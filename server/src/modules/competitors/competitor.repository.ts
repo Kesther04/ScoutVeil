@@ -71,7 +71,13 @@ export const competitorRepository = {
       WHERE "id" = ${id} AND "organizationId" = ${organizationId}`;
   },
 
-  remove(id: string, organizationId: string): Promise<Prisma.BatchPayload> {
-    return prisma.competitor.deleteMany({ where: { id, organizationId } });
+  /** Everything collected about it goes too. Scan runs aren't linked to a
+   *  competitor in the database, so they're removed by hand. */
+  async remove(id: string, organizationId: string): Promise<Prisma.BatchPayload> {
+    const [removed] = await prisma.$transaction([
+      prisma.competitor.deleteMany({ where: { id, organizationId } }),
+      prisma.scanRun.deleteMany({ where: { competitorId: id, organizationId } }),
+    ]);
+    return removed;
   },
 };

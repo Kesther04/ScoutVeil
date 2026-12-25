@@ -87,6 +87,7 @@ export const userRepository = {
       const others = { organizationId, id: { not: id } };
       if ((await tx.user.count({ where: others })) === 0) {
         await tx.organization.delete({ where: { id: organizationId } });
+        await tx.scanRun.deleteMany({ where: { organizationId } });
         return "deleted";
       }
       if (
