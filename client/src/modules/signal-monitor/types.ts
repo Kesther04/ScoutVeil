@@ -74,3 +74,42 @@ export type DepartmentMix = {
   departments: { department: string; open: number; openedRecently: number }[];
   weeks: { weekEnding: string; counts: Record<string, number> }[];
 };
+
+export type SignalType =
+  | "website"
+  | "job_posting"
+  | "review"
+  | "social"
+  | "company"
+  | "subdomain"
+  | "dns"
+  | "techstack"
+  | "whois"
+  | "wayback"
+  | "ssl";
+
+/** One line of the evidence log. */
+export type HistoryEntry = {
+  id: string;
+  competitorId: string;
+  competitorName: string;
+  type: SignalType;
+  /** Only for website changes. */
+  pageType: WebsitePageType | null;
+  severity: Severity;
+  summary: string;
+  detectedAt: string;
+  source: string | null;
+  sourceUrl: string | null;
+};
+
+export type HistoryPage = { items: HistoryEntry[]; total: number };
+
+export type HistoryFilters = {
+  /** Empty for all. */
+  competitorId?: string;
+  type?: string;
+  /** Local calendar days, "2026-03-01". Both are included. */
+  from?: string;
+  to?: string;
+};

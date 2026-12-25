@@ -1,4 +1,4 @@
-import type { WebsitePageType } from "../signal-monitor/types";
+import type { SignalType, WebsitePageType } from "../signal-monitor/types";
 
 export type DashboardCompetitorRow = {
   id: string;
@@ -6,6 +6,7 @@ export type DashboardCompetitorRow = {
   name?: string | null;
   lastChangeAt?: string | null;
   lastChangeSummary?: string | null;
+  lastChangeType?: SignalType | null;
   lastChangePageType?: WebsitePageType | null;
 };
 

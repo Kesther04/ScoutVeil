@@ -1,6 +1,7 @@
 import { apiClient } from "../../services/client";
 import type {
   DepartmentMix,
+  HistoryPage,
   JobFilters,
   JobPostingPage,
   ListWebsiteChangesParams,
@@ -27,6 +28,19 @@ export const signalMonitorApi = {
 
   getDepartmentMix: async (params: { competitorId?: string }): Promise<DepartmentMix> => {
     const response = await apiClient.get("/signals/jobs/departments", { params });
+    return response.data.data;
+  },
+
+  listHistory: async (params: {
+    competitorId?: string;
+    type?: string;
+    /** ISO times. `from` is included, `to` isn't. */
+    from?: string;
+    to?: string;
+    limit: number;
+    offset: number;
+  }): Promise<HistoryPage> => {
+    const response = await apiClient.get("/signals/history", { params });
     return response.data.data;
   },
 };

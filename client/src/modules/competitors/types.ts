@@ -1,4 +1,4 @@
-import type { WebsitePageType } from "../signal-monitor/types";
+import type { SignalType, WebsitePageType } from "../signal-monitor/types";
 
 export type CompetitorStatus = "active" | "paused";
 
@@ -30,6 +30,7 @@ export type Competitor = {
   addedAt: string;
   lastChangeAt: string | null;
   lastChangeSummary: string | null;
+  lastChangeType: SignalType | null;
   lastChangePageType: WebsitePageType | null;
   /** Null until the first scan is queued. */
   lastScan: LastScan | null;

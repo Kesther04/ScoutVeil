@@ -126,12 +126,6 @@ export const websiteRepository = {
       include: withSnapshots,
     });
   },
-
-  countChangesSince(organizationId: string, since: Date): Promise<number> {
-    return prisma.signal.count({
-      where: { organizationId, signalType: "WEBSITE", detectedAt: { gte: since } },
-    });
-  },
 };
 
 export type WebsiteSignal = Prisma.SignalGetPayload<{ include: typeof withCompetitor }>;

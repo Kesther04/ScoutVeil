@@ -1,45 +1,72 @@
-// src/modules/signal-monitor/components/ChangeHistoryTimeline.tsx
 import type { ReactElement } from "react";
 import { Radar } from "lucide-react";
-import Loader from "../../../shared/components/Loader";
 import EmptyState from "../../../shared/components/EmptyState";
-import WebsiteChangeCard from "./website/WebsiteChangeCard";
-import type { WebsiteChange } from "../types";
+import ErrorState from "../../../shared/components/ErrorState";
+import Loader from "../../../shared/components/Loader";
+import { formatDay } from "../../../shared/utils/formatDate";
+import type { HistoryEntry } from "../types";
+import HistoryEntryRow from "./HistoryEntryRow";
 
 type ChangeHistoryTimelineProps = {
-  changes: WebsiteChange[];
+  /** Newest first. */
+  entries: HistoryEntry[];
   isLoading: boolean;
   error: string | null;
+  onRetry: () => void;
   hideCompetitor?: boolean;
+  /** Changes the empty message: nothing matching isn't nothing found. */
+  isFiltered?: boolean;
 };
 
 export default function ChangeHistoryTimeline({
-  changes,
+  entries,
   isLoading,
   error,
+  onRetry,
   hideCompetitor = false,
+  isFiltered = false,
 }: ChangeHistoryTimelineProps): ReactElement {
   if (isLoading) return <Loader label="Loading change history" />;
-
-  if (error) {
-    return <EmptyState icon={Radar} title="Something went wrong" description={error} />;
-  }
-
-  if (changes.length === 0) {
-    return (
+  if (error) return <ErrorState message={error} onRetry={onRetry} />;
+  if (entries.length === 0) {
+    return isFiltered ? (
       <EmptyState
         icon={Radar}
-        title="No changes detected yet"
-        description="When a tracked page changes, it shows up here with what was added and removed."
+        title="Nothing matches these filters"
+        description="Try another type or a wider range of dates."
+      />
+    ) : (
+      <EmptyState
+        icon={Radar}
+        title="No changes yet"
+        description="The first scan records how things are now. Anything that changes after that is logged here."
       />
     );
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      {changes.map((change) => (
-        <WebsiteChangeCard key={change.id} change={change} hideCompetitor={hideCompetitor} />
+    <div className="flex flex-col gap-6">
+      {groupByDay(entries).map(({ day, entries: dayEntries }) => (
+        <section key={day} aria-label={day}>
+          <h4 className="text-xs font-medium text-[#94A3B8] mb-2">{day}</h4>
+          <ol className="rounded-xl border border-white/10 bg-white/2 divide-y divide-white/5">
+            {dayEntries.map((entry) => (
+              <HistoryEntryRow key={entry.id} entry={entry} hideCompetitor={hideCompetitor} />
+            ))}
+          </ol>
+        </section>
       ))}
     </div>
   );
+}
+
+function groupByDay(entries: HistoryEntry[]): { day: string; entries: HistoryEntry[] }[] {
+  const groups: { day: string; entries: HistoryEntry[] }[] = [];
+  for (const entry of entries) {
+    const day = formatDay(entry.detectedAt);
+    const current = groups[groups.length - 1];
+    if (current?.day === day) current.entries.push(entry);
+    else groups.push({ day, entries: [entry] });
+  }
+  return groups;
 }

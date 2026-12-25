@@ -40,6 +40,12 @@ test("another organization's lists never include it", async () => {
     assert.equal(status, 200, path);
     assert.deepEqual(body.data, [], path);
   }
+  const history = await app.request(
+    "GET",
+    `/signals/history?competitorId=${competitorId}`,
+    outsider
+  );
+  assert.deepEqual(history.body.data, { items: [], total: 0 });
   const { body } = await app.request("GET", "/dashboard/summary", outsider);
   assert.deepEqual(body.data, { totalCompetitors: 0, changesThisWeek: 0, competitors: [] });
 });
@@ -83,6 +89,7 @@ test("signed-out requests are rejected", async () => {
   for (const path of [
     "/competitors",
     "/signals/website",
+    "/signals/history",
     "/dashboard/summary",
     "/organizations/current",
   ]) {

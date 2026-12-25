@@ -4,7 +4,8 @@ import { COMPETITOR_LIMITS } from "../../shared/constants/planLimits";
 import { AppError } from "../../shared/utils/appError";
 import type { TenantContext } from "../../shared/utils/auth";
 import type { WebsitePageType } from "../../shared/utils/domainParser";
-import { websiteRepository } from "../signal-monitor/website/website.repository";
+import { changelogService } from "../signal-monitor/change-log/changelog.service";
+import type { SignalTypeSlug } from "../signal-monitor/change-log/changelog.types";
 import type { PageScanResult } from "../signal-monitor/website/website.types";
 import { competitorRepository } from "./competitor.repository";
 import type {
@@ -80,7 +81,7 @@ export const competitorService = {
   async getDashboardSummary(organizationId: string): Promise<DashboardSummaryDTO> {
     const [competitors, changesThisWeek] = await Promise.all([
       this.listCompetitors(organizationId),
-      websiteRepository.countChangesSince(organizationId, new Date(Date.now() - WEEK_MS)),
+      changelogService.countSince(organizationId, new Date(Date.now() - WEEK_MS)),
     ]);
     return { totalCompetitors: competitors.length, changesThisWeek, competitors };
   },
@@ -127,7 +128,8 @@ function toCompetitorDTO(
     addedAt: competitor.createdAt.toISOString(),
     lastChangeAt: latest?.detectedAt.toISOString() ?? null,
     lastChangeSummary: latest?.summary ?? null,
-    lastChangePageType: evidence?.pageType ?? null,
+    lastChangeType: (latest?.signalType.toLowerCase() as SignalTypeSlug | undefined) ?? null,
+    lastChangePageType: latest?.signalType === "WEBSITE" ? (evidence?.pageType ?? null) : null,
     lastScan: lastScan ? toLastScan(lastScan) : null,
   };
 }

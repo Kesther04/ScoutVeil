@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
 import { Globe, MoreHorizontal } from "lucide-react";
 import Badge from "../../../shared/components/Badge";
-import { PAGE_LABELS } from "../../signal-monitor/labels";
+import { describeSignalType } from "../../signal-monitor/labels";
 import { formatRelativeDate } from "../../../shared/utils/formatDate";
 import { describeLastScan } from "../scanStatus";
 import type { Competitor } from "../types";
@@ -38,8 +38,10 @@ export default function CompetitorCard({ competitor }: CompetitorCardProps): Rea
         {hasChange ? (
           <>
             <div className="flex items-center gap-2">
-              {competitor.lastChangePageType && (
-                <Badge tone="amber">{PAGE_LABELS[competitor.lastChangePageType]}</Badge>
+              {competitor.lastChangeType && (
+                <Badge tone="amber">
+                  {describeSignalType(competitor.lastChangeType, competitor.lastChangePageType)}
+                </Badge>
               )}
               <span className="text-xs text-[#565A72] font-mono">
                 {formatRelativeDate(competitor.lastChangeAt as string)}

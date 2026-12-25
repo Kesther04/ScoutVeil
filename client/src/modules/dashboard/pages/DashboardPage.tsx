@@ -5,10 +5,12 @@ import Loader from "../../../shared/components/Loader";
 import EmptyState from "../../../shared/components/EmptyState";
 import Button from "../../../shared/components/Button";
 import { useDashboardSummary } from "../hooks/useDashboardSummary";
-import { useWebsiteChanges } from "../../signal-monitor/hooks/useWebsiteChanges";
+import { useChangeHistory } from "../../signal-monitor/hooks/useChangeHistory";
 import CompetitorOverviewGrid from "../components/CompetitorOverviewGrid";
 import RecentActivityFeed from "../components/RecentActivityFeed";
 import { useNavigate } from "react-router-dom";
+
+const RECENT_COUNT = 8;
 
 function StatCard({
   icon: Icon,
@@ -35,7 +37,7 @@ function StatCard({
 export default function DashboardPage(): ReactElement {
   const navigate = useNavigate();
   const { summary, isLoading, error } = useDashboardSummary();
-  const { changes, isLoading: isLoadingChanges, error: changesError } = useWebsiteChanges();
+  const history = useChangeHistory({ limit: RECENT_COUNT });
 
   if (isLoading) return <Loader label="Loading dashboard" fullHeight />;
 
@@ -74,7 +76,7 @@ export default function DashboardPage(): ReactElement {
 
       <div>
         <h3 className="text-sm font-medium text-[#E4E2ED] mb-4">Recent activity</h3>
-        <RecentActivityFeed changes={changes} isLoading={isLoadingChanges} error={changesError} />
+        <RecentActivityFeed history={history} />
       </div>
     </div>
   );

@@ -33,3 +33,27 @@ export function formatRelativeDate(input: string | Date): string {
   if (diffDays < 7) return `${diffDays}d ago`;
   return formatDate(date);
 }
+
+/** "2:05 PM" */
+export function formatTime(input: string): string {
+  return new Date(input).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
+/** "Today", "Yesterday" or "Jul 2, 2026", by the reader's own calendar. */
+export function formatDay(input: string): string {
+  const day = formatDate(input);
+  const now = new Date();
+  if (day === formatDate(now)) return "Today";
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  return day === formatDate(yesterday) ? "Yesterday" : day;
+}
+
+/** Midnight local time at the start of a "2026-03-01" day, `offset` days on.
+ *  Undefined when the text isn't a day. */
+export function startOfDay(day: string, offset = 0): string | undefined {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!parts) return undefined;
+  const [year, month, date] = parts.slice(1).map(Number);
+  const time = new Date(year, month - 1, date + offset);
+  return isNaN(time.getTime()) ? undefined : time.toISOString();
+}
