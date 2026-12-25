@@ -1,42 +1,137 @@
-# ScoutVeil — AI Competitive Intelligence Platform
+# ScoutVeil
 
-ScoutVeil is an AI-powered competitive intelligence platform built for early-stage 
-B2B founders who need to know what their competitors are doing — without spending 
-hours on manual research.
+**Know what your competitors are doing before they announce it.**
 
-It owns one problem completely: the information gap between you and your 
-competitors. ScoutVeil closes that gap automatically.
+ScoutVeil watches your competitors' websites, hiring, public posts and public records
+every day, scores how much of a threat each one is, and explains the week in plain
+language every Monday.
 
-## What It Does
+[The problem](#the-problem) · [Signals](#the-three-signal-layers) ·
+[Threat score](#how-the-threat-score-works) · [Digest](#how-the-weekly-digest-works) ·
+[Stack](#stack) · [Limitations](#limitations) · [Run it](#run-it-locally)
 
-- **Signal Monitor** — Tracks competitor websites, pricing pages, and job postings 
-  automatically, with a full timestamped change history per competitor
-- **OSINT Intelligence Layer** — Passive, public-source monitoring including 
-  subdomain discovery via certificate transparency logs, surfacing infrastructure 
-  moves before they're publicly announced
-- **AI Weekly Digest** — Turns the week's signals into a plain-language brief, 
-  readable in under two minutes
-- **Threat Scoring** — Every monitored competitor gets a Low / Medium / High 
-  threat label with plain-language reasoning behind the score
-- **Change History Log** — Full evidence trail per competitor, so you can replay 
-  exactly how they've moved over time
+## The problem
 
-## Tech Stack
+Early-stage B2B founders usually find out what a competitor did when a prospect
+mentions it on a call. The signs were public earlier: a new subdomain, three sales
+roles, a plan that quietly appeared on the pricing page. But they are spread over a
+dozen places, nobody has time to check them all, and one sign alone means little.
 
-### Client
-- React + TypeScript
-- Tailwind CSS
-- Vite
+ScoutVeil collects them in one timeline, works out which ones matter, and says what
+they add up to, with the evidence one click away.
 
-### Server
-- Express.js + TypeScript
-- PostgreSQL
-- Prisma ORM
-- Playwright (website scraping/diffing)
-- Redis + BullMQ (scan queues and scheduling)
-- Groq API (AI features)
+## The three signal layers
 
-## Running It Locally
+| Layer | What it catches | Where it reads |
+| --- | --- | --- |
+| **Their own site** | Prices, plans, headlines, blog posts, job openings by department | Their homepage, pricing page, blog, careers page or job board |
+| **What is said in public** | Shifts in messaging, funding, new leaders, press, reviews | Bluesky, X with a key, their newsroom, GDELT, review sites |
+| **Public records** | New subdomains, certificates, DNS, domain registration, tech stack, past versions of pages | Certificate logs, public DNS, RDAP, Internet Archive |
+
+Every finding becomes a row in one `signals` table with its date, source and evidence.
+The first scan of a competitor only records how things are, so nothing old is reported
+as news. A website change is loaded a second time before it counts, which filters out
+rotating content and A/B tests.
+
+```mermaid
+flowchart LR
+    A[Add a domain] --> Q[Scan queues]
+    Q --> S1[Their own site]
+    Q --> S2[Said in public]
+    Q --> S3[Public records]
+    S1 & S2 & S3 --> L[(Signals)]
+    L --> T[Threat score]
+    L --> R[Alerts and suggestions]
+    L --> D[Weekly digest]
+    T --> D
+```
+
+## How the threat score works
+
+Each competitor gets a score from 0 to 100: Low, Medium from 35, High from 70. No
+language model is involved, so the same signals always give the same score.
+
+1. **Weigh each signal** by what it says about direction. A price change counts 10, a
+   funding round 9, a messaging shift 7, a new subdomain 3, a blog post 1.5.
+2. **Adjust for severity**, from 0.7 for low to 1.8 for critical.
+3. **Fade with age.** A signal counts half after 12 days and not at all after 45.
+4. **Dampen repeats.** Each further signal of the same kind counts 60% of the one
+   before, so thirty job posts can't outweigh a new pricing page.
+5. **Compare with their usual pace.** An unusually busy two weeks raise the result by
+   up to 25%, a quiet spell lowers it by up to 15%.
+6. **Map the total to 0 to 100** on a curve that flattens towards the top.
+
+The signals behind a score are stored with it and shown next to it. Scores are
+recalculated shortly after new signals and once a day. The weights are in
+[`signalTypes.ts`](server/src/shared/constants/signalTypes.ts), the calculation in
+[`threatscore.calculator.ts`](server/src/modules/ai-interpretation/threat-score/threatscore.calculator.ts).
+
+## How the weekly digest works
+
+Every Monday at 07:00 UTC each organization gets a digest of the week before, on the
+AI Digest page and by email: what each active competitor did, why the threat score
+is where it is, what to do about it, and the bigger story when signals of different
+kinds point the same way. "Write one now" covers the last seven days.
+
+The language model may only state what the evidence log supports. Each statement
+names the signals it rests on, and code checks every number, name and reference
+against them. A failed answer goes back with the list of problems, twice at most;
+after that, and when no `GROQ_API_KEY` is set, the digest is put together from the
+signals' own words. Weeks without signals never reach the model. These checks catch
+invented facts, not every weak interpretation, so the signals stay one click away.
+
+`npm run check:digests` in `server/` runs ten made-up competitor histories past the
+real model and prints the results. It needs a Groq key and uses about 30 requests, more
+when answers have to be corrected.
+Emails need `RESEND_API_KEY`; without it they're only logged.
+
+### Alerts and suggestions
+
+A change marked as important (a new price, a funding round, a shift in messaging)
+raises an alert. Everything found about a competitor within half a minute is handled
+together: each change gets one suggestion for what to do about it, and everyone in the
+organization is told in the app and by email, with one email for the lot. The app asks
+for new alerts every 30 seconds while its tab is visible. Under Alerts, Preferences,
+people choose the channels, the kinds of changes, and whether the weekly digest is
+emailed to them.
+
+Suggestions pass the same checks as the digest. Without a language model, or when its
+answers fail, a standard suggestion for that kind of change is used. The model knows
+nothing about your own product, so read its advice as a starting point.
+
+## Stack
+
+| Part | Built with |
+| --- | --- |
+| Client | React 19, TypeScript, Vite, Tailwind CSS |
+| API | Express 5, TypeScript, Zod |
+| Data | PostgreSQL with Prisma |
+| Jobs | BullMQ on Redis |
+| Scraping | Playwright (Chromium) |
+| Language model | Groq, `openai/gpt-oss-20b` unless `GROQ_MODEL` says otherwise |
+| Email, monitoring | Resend and Sentry, both optional |
+
+The API and the workers share one codebase. They run in one process by default, or in
+two with `RUN_WORKERS=false` and `npm run worker`.
+
+## Limitations
+
+- **It can't see what isn't public.** A company that keeps a launch private until the
+  day itself will still surprise you.
+- **Daily, not live.** Most sources are checked once a day, so a change can be up to a
+  day old when you hear about it.
+- **Some sites refuse automated visits.** G2 and Capterra usually do, and ScoutVeil
+  doesn't work around blocks. LinkedIn is only linked.
+- **Some pages can't be parsed.** Unusual pricing layouts, and careers pages whose
+  openings have no links, are reported as unreadable or only as changed text.
+- **Interpretation can be wrong.** Code checks the model's facts, not its judgement,
+  and the model knows nothing about your product.
+- **Free sources have limits.** GDELT and the Internet Archive often refuse requests,
+  which leaves gaps until a later scan.
+- **Paid plans aren't on sale.** The limits exist (3 competitors free, 10 paid), but
+  there is no checkout.
+
+## Run it locally
 
 Needs Node 22 and Docker.
 
@@ -73,16 +168,9 @@ Useful server commands:
 | `npm run scraper:check` | Tries the scraper on five real sites. Pass domains to try your own |
 | `npm run worker` | Runs scans in their own process. Set `RUN_WORKERS=false` on the API |
 
-### Adding a new scan type
+# Details
 
-1. Write the job in `server/src/infrastructure/jobs/`, and record what it finds
-   with `changelogRepository.record` so it lands in the shared `signals` table.
-2. Register it in `server/src/infrastructure/jobs/index.ts`.
-
-It then gets a worker, runs on its interval from `scanIntervals.ts`, and runs
-immediately for new competitors.
-
-### OSINT is passive
+## OSINT is passive
 
 Everything about a competitor's infrastructure is read from public records:
 
@@ -99,7 +187,7 @@ handshakes or hostname guessing. The services OSINT code may talk to are listed 
 `server/src/shared/constants/osintSources.ts`, and ESLint and
 `test/passive-osint.test.ts` fail on anything else.
 
-### Review sites
+## Review sites
 
 Competitors' pages on other sites are found through links on their homepage, and
 can be corrected under **Public pages** on the competitor's page.
@@ -112,7 +200,7 @@ can be corrected under **Public pages** on the competitor's page.
 Reviews are scored by the language model, or by keywords without a `GROQ_API_KEY`.
 Who wrote a review is never stored.
 
-### Social posts and company news
+## Social posts and company news
 
 | What | Source |
 | --- | --- |
@@ -120,49 +208,14 @@ Who wrote a review is never stored.
 | Change of direction | Themes in their posts, blog titles and homepage headlines: the last 30 days against the 90 before |
 | Funding, leadership, press | Their own newsroom and blog, and news sites through [GDELT](https://www.gdeltproject.org/), which often refuses requests; the next daily scan covers the same month |
 
-### Threat score
+## Adding a new scan type
 
-Every competitor gets a score from 0 to 100: Low, Medium from 35, High from 70.
-It adds up the signals of the last 45 days, where a pricing edit counts far more
-than a blog post, older signals fade (half after 12 days), repeats of one kind add
-less each time, and an unusual pace raises the result. No language model is
-involved: the same signals always give the same score. The signals behind each
-score are stored with it. Weights are in
-`server/src/shared/constants/signalTypes.ts`. Scores are recalculated shortly after
-new signals and once a day.
+1. Write the job in `server/src/infrastructure/jobs/`, and record what it finds
+   with `changelogRepository.record` so it lands in the shared `signals` table.
+2. Register it in `server/src/infrastructure/jobs/index.ts`.
 
-### Weekly digest
-
-Every Monday at 07:00 UTC each organization gets a digest of the week before, on the
-AI Digest page and by email: what each active competitor did, why the threat score
-is where it is, what to do about it, and the bigger story when signals of different
-kinds point the same way. "Write one now" covers the last seven days.
-
-The language model may only state what the evidence log supports. Each statement
-names the signals it rests on, and code checks every number, name and reference
-against them. A failed answer goes back with the list of problems, twice at most;
-after that, and when no `GROQ_API_KEY` is set, the digest is put together from the
-signals' own words. Weeks without signals never reach the model. These checks catch
-invented facts, not every weak interpretation, so the signals stay one click away.
-
-`npm run check:digests` in `server/` runs ten made-up competitor histories past the
-real model and prints the results. It needs a Groq key and uses about 30 requests, more
-when answers have to be corrected.
-Emails need `RESEND_API_KEY`; without it they're only logged.
-
-### Alerts and recommendations
-
-A change marked as important (a new price, a funding round, a shift in messaging)
-raises an alert. Everything found about a competitor within half a minute is handled
-together: each change gets one suggestion for what to do about it, and everyone in the
-organization is told in the app and by email, with one email for the lot. The app asks
-for new alerts every 30 seconds while its tab is visible. Under Alerts, Preferences,
-people choose the channels, the kinds of changes, and whether the weekly digest is
-emailed to them.
-
-Suggestions pass the same checks as the digest. Without a language model, or when its
-answers fail, a standard suggestion for that kind of change is used. The model knows
-nothing about your own product, so read its advice as a starting point.
+It then gets a worker, runs on its interval from `scanIntervals.ts`, and runs
+immediately for new competitors.
 
 ## Security
 
@@ -191,7 +244,6 @@ are only logged. A site that can't be read is a warning, not an error.
 `GET /health` answers 200, or 503 while the database can't be reached. Point an
 uptime check at it.
 
-## Built By
+## Built by
 
-Kesther Ogbu — Full-Stack Developer & B2B SaaS Builder  
-[kesther.vercel.app](https://kesther.vercel.app)
+Kesther Ogbu, full-stack developer and B2B SaaS builder: [kesther.vercel.app](https://kesther.vercel.app)
