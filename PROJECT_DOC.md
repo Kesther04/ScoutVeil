@@ -116,6 +116,7 @@ FRONTEND STRUCTURE
     │   │   │   ├── WeeklyDigestCard.tsx
     │   │   │   ├── ThreatScoreBadge.tsx           # Low / Medium / High
     │   │   │   ├── ThreatScoreBreakdown.tsx       # velocity/category/recency
+    │   │   │   ├── CitedSignals.tsx               # signals behind a statement
     │   │   │   ├── NarrativeSummary.tsx           # multi-signal narrative connection
     │   │   │   ├── ActionRecommendationCard.tsx
     │   │   │   ├── RealTimeAlertToast.tsx
@@ -125,6 +126,7 @@ FRONTEND STRUCTURE
     │   │   │   └── AlertsPage.tsx
     │   │   ├── hooks/
     │   │   │   ├── useWeeklyDigest.ts
+    │   │   │   ├── useNarratives.ts
     │   │   │   ├── useThreatScore.ts
     │   │   │   └── useRealTimeAlerts.ts
     │   │   ├── api.ts
@@ -312,12 +314,16 @@ BACKEND STRUCTURE
     │   │   └── index.ts
     │   │
     │   ├── ai-interpretation/                             # Core Feature 3: AI Interpretation Engine
+    │   │   ├── evidence.ts                                 # checks claims against the signals they cite
+    │   │   ├── ask-with-checks.ts                          # sends bad model answers back
     │   │   ├── digest/
     │   │   │   ├── digest.controller.ts
     │   │   │   ├── digest.service.ts
     │   │   │   ├── digest.ai.ts                            # LLM digest generation
     │   │   │   ├── digest.prompt.ts
     │   │   │   ├── digest.parser.ts                        # structured output validation
+    │   │   │   ├── digest.rules.ts                         # digest without a language model
+    │   │   │   ├── digest.email.ts
     │   │   │   ├── digest.routes.ts
     │   │   │   ├── digest.repository.ts
     │   │   │   └── digest.types.ts
@@ -397,7 +403,6 @@ BACKEND STRUCTURE
     │   │
     │   ├── validators/
     │   │   ├── competitor.validator.ts
-    │   │   ├── digest.validator.ts
     │   │   ├── alert.validator.ts
     │   │   └── user.validator.ts
     │   │

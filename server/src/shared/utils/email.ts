@@ -1,15 +1,40 @@
 import { env } from "../../config/env";
 import { logger } from "./logger";
 
-type Email = { to: string; subject: string; text: string; html: string };
+type Email = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  /** Sending the same one twice within a day delivers it once. */
+  idempotencyKey?: string;
+};
+
+/** Sends an email that holds no secrets. Without a key it's only logged. */
+export async function sendEmail(email: Email): Promise<void> {
+  if (env.RESEND_API_KEY) return deliver(email);
+  logger.info(`Email not sent, RESEND_API_KEY is not set: ${email.subject}`);
+}
+
+export function escapeHtml(text: string): string {
+  const entities: Record<string, string> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  };
+  return text.replace(/[&<>"']/g, (character) => entities[character]!);
+}
 
 /** Sends through Resend. The only place that knows which provider is used. */
-async function sendEmail(email: Email): Promise<void> {
+async function deliver({ idempotencyKey, ...email }: Email): Promise<void> {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${env.RESEND_API_KEY}`,
       "Content-Type": "application/json",
+      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
     },
     body: JSON.stringify({ from: env.EMAIL_FROM, ...email }),
     signal: AbortSignal.timeout(10_000),
@@ -34,7 +59,7 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string): Prom
   }
 
   const expiry = `This link expires in ${env.PASSWORD_RESET_TTL_MINUTES} minutes. If you didn't ask for it, you can ignore this email.`;
-  await sendEmail({
+  await deliver({
     to,
     subject: "Reset your ScoutVeil password",
     text: `Set a new ScoutVeil password:\n\n${resetUrl}\n\n${expiry}`,

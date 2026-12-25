@@ -30,3 +30,46 @@ export type ThreatScore = Threat & {
   };
   history: { date: string; score: number }[];
 };
+
+/** A signal as shown next to what was concluded from it. */
+export type CitedSignal = {
+  id: string;
+  type: SignalType;
+  summary: string;
+  detectedAt: string;
+  sourceUrl: string | null;
+};
+export type BackedText = { text: string; signals: CitedSignal[] };
+export type Story = { title: string; description: string; signals: CitedSignal[] };
+export type Narrative = Story & {
+  id: string;
+  competitorId: string;
+  competitorName: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Digest = Threat & {
+  id: string;
+  competitorId: string;
+  competitorName: string;
+  scoreChange: number | null;
+  signalCount: number;
+  content: {
+    headline: string;
+    summary: BackedText[];
+    reasoning: BackedText;
+    actions: { title: string; detail: string; signals: CitedSignal[] }[];
+    stories: Story[];
+    writtenBy: "model" | "rules";
+  };
+};
+
+/** Every competitor's digest for one period. */
+export type DigestIssue = {
+  periodStart: string;
+  periodEnd: string;
+  previous: string | null;
+  next: string | null;
+  digests: Digest[];
+};

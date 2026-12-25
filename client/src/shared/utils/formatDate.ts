@@ -57,3 +57,15 @@ export function startOfDay(day: string, offset = 0): string | undefined {
   const time = new Date(year, month - 1, date + offset);
   return isNaN(time.getTime()) ? undefined : time.toISOString();
 }
+
+/** "Mar 2 to Mar 8, 2026". Digest weeks run by UTC, up to but not including `end`. */
+export function formatPeriod(start: string, end: string): string {
+  const day = (time: number, options?: Intl.DateTimeFormatOptions) =>
+    new Date(time).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+      ...options,
+    });
+  return `${day(Date.parse(start))} to ${day(Date.parse(end) - 1, { year: "numeric" })}`;
+}

@@ -3,7 +3,8 @@ import { Radar } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import EmptyState from "../../../shared/components/EmptyState";
 import Loader from "../../../shared/components/Loader";
-import { ThreatScoreBreakdown } from "../../ai-interpretation";
+import { NarrativeSummary, ThreatScoreBreakdown } from "../../ai-interpretation";
+import { useNarratives } from "../../ai-interpretation/hooks/useNarratives";
 import { useThreatScore } from "../../ai-interpretation/hooks/useThreatScore";
 import ChangeHistoryTimeline from "../../signal-monitor/components/ChangeHistoryTimeline";
 import { useChangeHistory } from "../../signal-monitor/hooks/useChangeHistory";
@@ -23,6 +24,7 @@ export default function CompetitorDetailsPage(): ReactElement {
   const history = useChangeHistory({ competitorId, limit: RECENT_COUNT });
   const { refetch: refetchHistory } = history;
   const { threatScore } = useThreatScore(competitorId);
+  const { narratives } = useNarratives(competitorId);
 
   // While a scan is on its way, keep checking so its result appears by itself.
   const isWaitingForScan =
@@ -70,6 +72,11 @@ export default function CompetitorDetailsPage(): ReactElement {
       {threatScore && (
         <div className="mb-8">
           <ThreatScoreBreakdown score={threatScore} />
+        </div>
+      )}
+      {narratives.length > 0 && (
+        <div className="mb-8">
+          <NarrativeSummary stories={narratives} />
         </div>
       )}
       <div className="flex items-baseline justify-between gap-3 mb-4">

@@ -130,6 +130,24 @@ score are stored with it. Weights are in
 `server/src/shared/constants/signalTypes.ts`. Scores are recalculated shortly after
 new signals and once a day.
 
+### Weekly digest
+
+Every Monday at 07:00 UTC each organization gets a digest of the week before, on the
+AI Digest page and by email: what each active competitor did, why the threat score
+is where it is, what to do about it, and the bigger story when signals of different
+kinds point the same way. "Write one now" covers the last seven days.
+
+The language model may only state what the evidence log supports. Each statement
+names the signals it rests on, and code checks every number, name and reference
+against them. A failed answer goes back with the list of problems, twice at most;
+after that, and when no `GROQ_API_KEY` is set, the digest is put together from the
+signals' own words. Weeks without signals never reach the model. These checks catch
+invented facts, not every weak interpretation, so the signals stay one click away.
+
+`npm run check:digests` in `server/` runs ten made-up competitor histories past the
+real model and prints the results. It needs a Groq key and uses up to about 60 requests.
+Emails need `RESEND_API_KEY`; without it they're only logged.
+
 ## Built By
 
 Kesther Ogbu — Full-Stack Developer & B2B SaaS Builder  

@@ -7,11 +7,12 @@ import Fallback from "./FallBack";
 import DashboardShell from "./DashboardShell";
 import { DashboardPage } from "../modules/dashboard";
 import { CompetitorsPage, CompetitorDetailsPage } from "../modules/competitors";
+import { DigestPage } from "../modules/ai-interpretation";
 import { OsintPage } from "../modules/osint";
 import { SignalMonitorPage, ChangeHistoryPage } from "../modules/signal-monitor";
 
 const comingSoonPaths = ["/terms", "/privacy"];
-const comingSoonAppPaths = ["/app/settings", "/app/billing", "/app/digest", "/app/alerts"];
+const comingSoonAppPaths = ["/app/settings", "/app/billing", "/app/alerts"];
 
 export const router = createBrowserRouter([
   {
@@ -66,6 +67,11 @@ export const router = createBrowserRouter([
                 path: "/app/osint",
                 element: <OsintPage />,
                 handle: { title: "OSINT", subtitle: "What public records say about competitors" },
+              },
+              {
+                path: "/app/digest",
+                element: <DigestPage />,
+                handle: { title: "AI Digest", subtitle: "Each week, explained in plain language" },
               },
             ],
           },

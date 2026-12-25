@@ -554,15 +554,24 @@ model Digest {
   competitorId   String
   organizationId String
   summary        String   @db.Text
+  /// Headline, claims, reasoning, actions and stories, each with its signals
+  content        Json
+  /// What the model answered before it was checked. Null when no model wrote it
   rawAiOutput    Json?
+  score          Float
+  level          ThreatLevel
+  /// Against the digest before. Null for the first
+  scoreChange    Float?
+  signalCount    Int
   periodStart    DateTime
   periodEnd      DateTime
+  emailedAt      DateTime?
   createdAt      DateTime @default(now())
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
-  @@index([competitorId])
-  @@index([organizationId])
+  @@unique([competitorId, periodEnd])
+  @@index([organizationId, periodEnd])
   @@map("digests")
 }
 
@@ -605,10 +614,12 @@ model Narrative {
   description     String   @db.Text
   linkedSignalIds String[] // ids of Signal entries tied to this narrative
   createdAt       DateTime @default(now())
+  /// When it last gained signals
+  updatedAt       DateTime @default(now())
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
-  @@index([competitorId])
+  @@index([competitorId, updatedAt])
   @@index([organizationId])
   @@map("narratives")
 }

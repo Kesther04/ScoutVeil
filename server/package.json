@@ -11,6 +11,7 @@
     "worker": "node dist/worker.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "check:digests": "ts-node --transpile-only test/live/digests.ts",
     "test": "node test/run.mjs",
     "format": "prettier --write .",
     "db:migrate": "prisma migrate deploy",

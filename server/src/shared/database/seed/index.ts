@@ -2,6 +2,11 @@ import { randomBytes } from "crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "..";
 import { env } from "../../../config/env";
+import {
+  digestService,
+  lastWeek,
+  periodUntil,
+} from "../../../modules/ai-interpretation/digest/digest.service";
 import { threatScoreService } from "../../../modules/ai-interpretation/threat-score/threatscore.service";
 import { readByKeywords } from "../../../modules/signal-monitor/reviews/review.sentiment";
 import { hashPassword } from "../../utils/password";
@@ -296,6 +301,13 @@ async function seedCompetitor(seed: SeedCompetitor): Promise<number> {
 
   await seedPublicRecords(seed, owner);
   await prisma.signal.createMany({ data: signals });
+  for (const weeksAgo of [2, 1, 0]) {
+    await digestService.generate(
+      { id: competitorId, organizationId: DEMO_ORG_ID, name: seed.name, createdAt: daysAgo(60) },
+      periodUntil(new Date(lastWeek().end.getTime() - weeksAgo * 7 * DAY_MS)),
+      { useAi: false }
+    );
+  }
   // The real scorer, as it would have run every few days
   for (let days = 42; days >= 0; days -= 3) {
     await threatScoreService.recalculate(competitorId, daysAgo(days));
