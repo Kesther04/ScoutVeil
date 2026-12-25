@@ -150,14 +150,14 @@ async function seedCompetitor(seed: SeedCompetitor): Promise<number> {
     const at = daysAgo(subdomain.daysAgo);
     const hostname = `${subdomain.label}.${seed.domain}`;
     const row = await prisma.subdomain.create({
-      data: { ...owner, hostname, firstSeenAt: at },
+      data: { ...owner, hostname, firstSeenAt: at, lastSeenAt: at, firstCertAt: at },
     });
     signals.push({
       ...owner,
       signalType: "SUBDOMAIN",
       severity: "MEDIUM",
-      summary: `New subdomain in certificate logs: ${hostname}`,
-      evidence: { hostname },
+      summary: `New subdomain: ${hostname}`,
+      evidence: { hostname, source: "Certificate logs" },
       sourceTable: "subdomains",
       sourceRef: row.id,
       detectedAt: at,

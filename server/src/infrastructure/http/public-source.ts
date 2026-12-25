@@ -1,5 +1,10 @@
+import { setDefaultAutoSelectFamilyAttemptTimeout } from "net";
 import { setTimeout as sleep } from "timers/promises";
 import { isPublicHost } from "../scraper/url-guard";
+
+/** Node gives each address of a host 250 ms to connect before giving up on it.
+ *  On a slow connection that fails every request to a far-away service. */
+setDefaultAutoSelectFamilyAttemptTimeout(3_000);
 
 export type SourceFailureReason = "not_found" | "rate_limited" | "unavailable" | "invalid";
 
@@ -24,6 +29,8 @@ type SourceOptions = {
   baseUrl: string;
   timeoutMs?: number;
   maxBytes?: number;
+  /** Tries per request. Use 1 where every request counts against a quota. */
+  attempts?: number;
   /** For lookup services that hand over to whoever holds the record. */
   followsRedirectsElsewhere?: boolean;
 };
@@ -64,7 +71,8 @@ export class PublicSource {
         const failure =
           error instanceof SourceError ? error : this.error("unavailable", describe(error));
         // Coming straight back after a rate limit only makes it last longer
-        if (failure.reason !== "unavailable" || attempt >= ATTEMPTS) throw failure;
+        if (failure.reason !== "unavailable" || attempt >= (this.options.attempts ?? ATTEMPTS))
+          throw failure;
         await sleep(2_000);
       }
     }

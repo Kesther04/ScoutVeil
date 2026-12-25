@@ -383,8 +383,15 @@ model Subdomain {
   organizationId String
   hostname       String
   firstSeenAt    DateTime @default(now())
-  lastSeenAt     DateTime @updatedAt
+  /// The last scan that found a certificate for it.
+  lastSeenAt     DateTime @default(now())
+  /// Whether it still has a certificate that hasn't expired.
   active         Boolean  @default(true)
+  /// Already there when tracking began, so never reported as new.
+  isBaseline     Boolean  @default(false)
+  /// Start of the oldest and end of the newest certificate seen for it.
+  firstCertAt    DateTime?
+  certExpiresAt  DateTime?
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
@@ -481,8 +488,11 @@ model SslCertificate {
   id             String    @id @default(cuid())
   competitorId   String
   organizationId String
+  /// Unique per issuer, and the same in every certificate log.
+  serialNumber   String?
   issuer         String?
   subject        String?
+  dnsNames       String[]  @default([])
   issuedAt       DateTime?
   expiresAt      DateTime?
   fingerprint    String?
@@ -490,7 +500,8 @@ model SslCertificate {
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
-  @@index([competitorId])
+  @@unique([competitorId, serialNumber])
+  @@index([competitorId, expiresAt])
   @@index([organizationId])
   @@map("ssl_certificates")
 }

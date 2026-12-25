@@ -81,6 +81,14 @@ Useful server commands:
 It then gets a worker, runs on its interval from `scanIntervals.ts`, and runs
 immediately for new competitors.
 
+### OSINT is passive
+
+Subdomains and certificates are read from public certificate transparency logs
+(Cert Spotter, then crt.sh). Nothing connects to a competitor's own
+infrastructure: no port scans, TLS handshakes or hostname guessing. The services
+OSINT code may talk to are listed in `server/src/shared/constants/osintSources.ts`,
+and ESLint and `test/passive-osint.test.ts` fail on anything else.
+
 ## Built By
 
 Kesther Ogbu — Full-Stack Developer & B2B SaaS Builder  

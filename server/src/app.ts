@@ -6,6 +6,7 @@ import { authRouter } from "./modules/users";
 import cookieParser from "cookie-parser";
 import { competitorRouter, dashboardRoutes } from "./modules/competitors";
 import { errorMiddleware } from "./shared/middlewares/error.middleware";
+import { osintRoutes } from "./modules/osint";
 import { orgRoutes } from "./modules/organizations";
 import { AppError } from "./shared/utils/appError";
 import { historyRoutes, jobRoutes, websiteRoutes } from "./modules/signal-monitor";
@@ -57,6 +58,7 @@ app.use("/dashboard", dashboardRoutes);
 app.use("/signals/website", websiteRoutes);
 app.use("/signals/jobs", jobRoutes);
 app.use("/signals/history", historyRoutes);
+app.use("/osint", osintRoutes);
 
 app.use(errorMiddleware);
 
