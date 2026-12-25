@@ -250,15 +250,24 @@ model JobPosting {
   id             String    @id @default(cuid())
   competitorId   String
   organizationId String
+  /// Identifies the opening on its source, e.g. "greenhouse:rivalco:4711"
+  externalId     String
+  source         String // "greenhouse" | "lever" | "ashby" | "workable" | "careers_page"
   title          String
-  department     String?
+  department     String? // null until it could be classified
   location       String?
   url            String
+  /// When it went up: from the source, or else when a scan first saw it. Null
+  /// if it was already up at the first scan and the source doesn't say.
   postedAt       DateTime?
-  scannedAt      DateTime  @default(now())
+  scannedAt      DateTime  @default(now()) // first seen
+  lastSeenAt     DateTime  @default(now())
+  removedAt      DateTime?
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
+  @@unique([competitorId, externalId])
+  @@index([competitorId, removedAt])
   @@index([competitorId, department])
   @@index([organizationId])
   @@map("job_postings")

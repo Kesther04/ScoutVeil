@@ -58,6 +58,11 @@ cp .env.example .env
 npm run dev
 ```
 
+Seeing `Redis error ... EPIPE` or `ECONNRESET`? Something other than the compose
+Redis is on port 6380, usually a container started by hand with `-p 6380:6380`.
+Redis listens on 6379 inside its container, so the mapping has to be `6380:6379`.
+Stop that container and run `docker compose up -d redis`.
+
 Useful server commands:
 
 | Command | What it does |

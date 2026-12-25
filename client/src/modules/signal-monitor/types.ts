@@ -44,3 +44,33 @@ export type WebsiteChange = {
 export type ListWebsiteChangesParams = {
   competitorId?: string;
 };
+
+export type JobStatus = "open" | "closed";
+
+export type JobPosting = {
+  id: string;
+  competitorId: string;
+  competitorName: string;
+  title: string;
+  department: string | null;
+  location: string | null;
+  url: string;
+  isEnterprise: boolean;
+  /** Null when it was already up as tracking began and the board doesn't say. */
+  postedAt: string | null;
+  firstSeenAt: string;
+  removedAt: string | null;
+};
+
+export type JobPostingPage = { items: JobPosting[]; total: number };
+
+export type JobFilters = {
+  competitorId?: string;
+  department?: string;
+  status?: JobStatus;
+};
+
+export type DepartmentMix = {
+  departments: { department: string; open: number; openedRecently: number }[];
+  weeks: { weekEnding: string; counts: Record<string, number> }[];
+};

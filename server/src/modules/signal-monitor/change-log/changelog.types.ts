@@ -12,5 +12,7 @@ export interface RecordSignalInput {
   /** Table and row holding the full detail behind this signal. */
   sourceTable: string;
   sourceRef: string;
+  /** Tells apart several signals about the same row, e.g. "removed". */
+  event?: string;
   detectedAt?: Date;
 }

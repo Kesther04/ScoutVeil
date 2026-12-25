@@ -5,6 +5,8 @@ import type { Worker } from "bullmq";
 import { alertRaised } from "../src/infrastructure/events/alert.events";
 import { registerEventSubscribers } from "../src/infrastructure/events/subscribers";
 import { runSchedulerSweep } from "../src/infrastructure/jobs/scan-scheduler.job";
+import { PublicSource, SourceError } from "../src/infrastructure/http/public-source";
+import { scanQueues } from "../src/infrastructure/queues";
 import { closeQueues } from "../src/infrastructure/queues/connection";
 import { enqueueScan } from "../src/infrastructure/queues/scan-dispatcher";
 import { getWebsiteScanQueue } from "../src/infrastructure/queues/website-scan.queue";
@@ -28,6 +30,10 @@ before(async () => {
       ? { ok: false, url, reason: page as pageFetcher.PageFailureReason, detail: "test" }
       : fakePage(url, { text: page });
   });
+  // The other kinds of scan run too, and find nothing
+  mock.method(PublicSource.prototype, "getText", async () => {
+    throw new SourceError("Test", "not_found", "nothing here");
+  });
   app = await startApp();
   registerEventSubscribers();
   workers = startScanWorkers();
@@ -38,7 +44,8 @@ beforeEach(async () => {
 });
 after(async () => {
   await Promise.all(workers.map((worker) => worker.close()));
-  await getWebsiteScanQueue().obliterate({ force: true });
+  const queues = new Set(Object.values(scanQueues).map((getQueue) => getQueue()));
+  for (const queue of queues) await queue.obliterate({ force: true });
   await closeQueues();
   await app.close();
 });
@@ -51,8 +58,13 @@ async function createCompetitor(domain = "rival.example", status: "ACTIVE" | "PA
   return { competitorId: id, organizationId };
 }
 
+/** Website scans stand in for every kind: they all go through the same queue
+ *  and scheduler code. */
 const runsFor = (competitorId: string) =>
-  prisma.scanRun.findMany({ where: { competitorId }, orderBy: { startedAt: "asc" } });
+  prisma.scanRun.findMany({
+    where: { competitorId, jobName: "website-scan" },
+    orderBy: { startedAt: "asc" },
+  });
 
 const waitForClosedRun = (competitorId: string, count = 1) =>
   waitFor(async () => {

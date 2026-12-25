@@ -31,6 +31,8 @@ const env = {
   // Set explicitly so nothing from a developer's .env leaks in.
   COOKIE_SECURE: "false",
   RESEND_API_KEY: "",
+  ANTHROPIC_API_KEY: "",
+  BUILTWITH_API_KEY: "",
   SCRAPER_PROXIES: "",
   SCRAPER_ALLOW_PRIVATE_HOSTS: "false",
 };
@@ -46,5 +48,7 @@ run("node", [
   "--require",
   "ts-node/register/transpile-only",
   "--test",
+  // The files share one database, and a scheduler sweep covers all of it
+  "--test-concurrency=1",
   ...(files.length ? files : globSync("test/**/*.test.ts")),
 ]);

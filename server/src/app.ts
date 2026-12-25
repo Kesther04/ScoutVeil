@@ -8,7 +8,7 @@ import { competitorRouter, dashboardRoutes } from "./modules/competitors";
 import { errorMiddleware } from "./shared/middlewares/error.middleware";
 import { orgRoutes } from "./modules/organizations";
 import { AppError } from "./shared/utils/appError";
-import { websiteRoutes } from "./modules/signal-monitor";
+import { jobRoutes, websiteRoutes } from "./modules/signal-monitor";
 
 const app = express();
 
@@ -55,6 +55,7 @@ app.use("/organizations", orgRoutes);
 app.use("/competitors", competitorRouter);
 app.use("/dashboard", dashboardRoutes);
 app.use("/signals/website", websiteRoutes);
+app.use("/signals/jobs", jobRoutes);
 
 app.use(errorMiddleware);
 

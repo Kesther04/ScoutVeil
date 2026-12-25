@@ -1,0 +1,30 @@
+import type { Prisma } from "@prisma/client";
+import { prisma } from "../../shared/database";
+import type { ScanType } from "../../shared/constants/scanIntervals";
+
+/** What a scan reports about itself, stored in ScanRun.details. Outcome is
+ *  "read" when its source was really read, even if nothing was in it. */
+export type ScanReport = { outcome: string; [key: string]: Prisma.InputJsonValue };
+
+/** Whether an earlier scan already read its source. The first one that does is
+ *  the baseline: everything it finds was there before tracking began, so none
+ *  of it is news. */
+export async function hasBaseline(
+  competitorId: string,
+  jobName: ScanType,
+  source?: string
+): Promise<boolean> {
+  const matches = (key: string, equals: string): Prisma.ScanRunWhereInput => ({
+    details: { path: [key], equals },
+  });
+  const run = await prisma.scanRun.findFirst({
+    where: {
+      competitorId,
+      jobName,
+      status: "SUCCESS",
+      AND: [matches("outcome", "read"), ...(source ? [matches("source", source)] : [])],
+    },
+    select: { id: true },
+  });
+  return run !== null;
+}

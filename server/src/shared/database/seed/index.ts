@@ -122,12 +122,15 @@ async function seedCompetitor(seed: SeedCompetitor): Promise<number> {
     const posting = await prisma.jobPosting.create({
       data: {
         ...owner,
+        externalId: `page:${url}`,
+        source: "careers_page",
         title: job.title,
         department: job.department,
         location: job.location,
         url,
         postedAt: at,
         scannedAt: at,
+        removedAt: job.closedDaysAgo ? daysAgo(job.closedDaysAgo) : null,
       },
     });
     signals.push({

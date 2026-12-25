@@ -1,6 +1,11 @@
-// src/modules/signal-monitor/api.ts
 import { apiClient } from "../../services/client";
-import type { ListWebsiteChangesParams, WebsiteChange } from "./types";
+import type {
+  DepartmentMix,
+  JobFilters,
+  JobPostingPage,
+  ListWebsiteChangesParams,
+  WebsiteChange,
+} from "./types";
 
 export const signalMonitorApi = {
   listWebsiteChanges: async (params?: ListWebsiteChangesParams): Promise<WebsiteChange[]> => {
@@ -10,6 +15,18 @@ export const signalMonitorApi = {
 
   getWebsiteChangeById: async (id: string): Promise<WebsiteChange> => {
     const response = await apiClient.get(`/signals/website/${id}`);
+    return response.data.data;
+  },
+
+  listJobPostings: async (
+    params: JobFilters & { limit: number; offset: number }
+  ): Promise<JobPostingPage> => {
+    const response = await apiClient.get("/signals/jobs", { params });
+    return response.data.data;
+  },
+
+  getDepartmentMix: async (params: { competitorId?: string }): Promise<DepartmentMix> => {
+    const response = await apiClient.get("/signals/jobs/departments", { params });
     return response.data.data;
   },
 };

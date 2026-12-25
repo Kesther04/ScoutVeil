@@ -18,7 +18,13 @@ export interface SeedCompetitor {
     removed: string[];
     added: string[];
   }[];
-  jobs: { daysAgo: number; title: string; department: string; location: string }[];
+  jobs: {
+    daysAgo: number;
+    closedDaysAgo?: number;
+    title: string;
+    department: string;
+    location: string;
+  }[];
   subdomains: { daysAgo: number; label: string }[];
   dnsChanges: { daysAgo: number; type: string; value: string }[];
   threatScores: {
@@ -102,6 +108,20 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
         location: "New York",
       },
       { daysAgo: 13, title: "Solutions Engineer", department: "Sales", location: "London" },
+      {
+        daysAgo: 7,
+        title: "Strategic Account Manager",
+        department: "Sales",
+        location: "New York",
+      },
+      { daysAgo: 55, title: "Backend Engineer", department: "Engineering", location: "Remote" },
+      {
+        daysAgo: 50,
+        closedDaysAgo: 18,
+        title: "Growth Marketer",
+        department: "Marketing",
+        location: "Remote",
+      },
       { daysAgo: 6, title: "Security Compliance Lead", department: "Security", location: "Remote" },
     ],
     subdomains: [

@@ -3,9 +3,13 @@ import { Link } from "react-router-dom";
 import Tabs from "../../../shared/components/Tabs";
 import { useQueryParams } from "../../../shared/hooks/useQueryParams";
 import CompetitorFilter from "../components/CompetitorFilter";
+import JobsTab from "../components/jobs/JobsTab";
 import WebsiteTab from "../components/website/WebsiteTab";
 
-const TABS = [{ id: "website", label: "Website", Panel: WebsiteTab }] as const;
+const TABS = [
+  { id: "website", label: "Website", Panel: WebsiteTab },
+  { id: "jobs", label: "Hiring", Panel: JobsTab },
+] as const;
 
 export default function SignalMonitorPage(): ReactElement {
   const { params, setParams } = useQueryParams();
@@ -17,7 +21,7 @@ export default function SignalMonitorPage(): ReactElement {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <CompetitorFilter
           value={competitorId}
-          onChange={(value) => setParams({ competitorId: value })}
+          onChange={(value) => setParams({ competitorId: value, page: "" })}
         />
         <Link
           to={`/app/signals/history${competitorId ? `?competitorId=${competitorId}` : ""}`}
@@ -31,7 +35,7 @@ export default function SignalMonitorPage(): ReactElement {
         label="Signal type"
         tabs={[...TABS]}
         active={id}
-        onChange={(tab) => setParams({ tab })}
+        onChange={(tab) => setParams({ tab, department: "", status: "", page: "" })}
       />
       <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`} className="pt-6">
         <Panel competitorId={competitorId} />
