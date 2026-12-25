@@ -41,7 +41,7 @@ export default function AlertPreferencesForm(): ReactElement {
   };
 
   return (
-    <div className="flex flex-col gap-8 max-w-xl">
+    <div className="grid gap-x-12 gap-y-8 md:grid-cols-2 xl:grid-cols-3 items-start">
       <Group title="How to tell you">
         <Choice
           label="In the app"

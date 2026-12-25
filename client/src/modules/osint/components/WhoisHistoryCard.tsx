@@ -23,7 +23,7 @@ export default function WhoisHistory({ competitorId }: { competitorId: string })
       emptyTitle="No registration details"
       emptyDescription="Registries are asked every three days. Some, such as those for .io and .co domains, don't publish any details."
     >
-      <div className="flex flex-col gap-3">
+      <div className="grid gap-3 xl:grid-cols-2 items-start">
         {[...byCompetitor].map(([id, records]) => (
           <WhoisHistoryCard key={id} records={records} />
         ))}

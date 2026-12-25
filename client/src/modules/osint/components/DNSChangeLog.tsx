@@ -42,7 +42,7 @@ export default function DNSChangeLog({ competitorId }: { competitorId: string })
       )}
       <section>
         <h3 className="text-sm font-medium text-[#E4E2ED] mb-3">Records</h3>
-        <div className="flex flex-col gap-3">
+        <div className="grid gap-3 xl:grid-cols-2 items-start">
           {groupRecords(list.items).map(({ key, type, competitorName, records }) => (
             <article
               key={key}

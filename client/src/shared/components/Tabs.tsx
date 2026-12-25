@@ -34,7 +34,7 @@ export default function Tabs<Id extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="flex gap-6 border-b border-white/10 overflow-x-auto"
+      className="flex gap-6 overflow-x-auto [scrollbar-width:none] shadow-[inset_0_-1px_0_rgb(255_255_255/0.1)]"
     >
       {tabs.map((tab) => (
         <button
@@ -46,7 +46,7 @@ export default function Tabs<Id extends string>({
           aria-controls={`panel-${tab.id}`}
           tabIndex={tab.id === active ? 0 : -1}
           onClick={() => onChange(tab.id)}
-          className={`-mb-px border-b-2 py-2.5 text-sm whitespace-nowrap transition-colors ${
+          className={`border-b-2 py-2.5 text-sm whitespace-nowrap transition-colors ${
             tab.id === active
               ? "border-[#E8A64A] text-[#E4E2ED]"
               : "border-transparent text-[#94A3B8] hover:text-[#E4E2ED]"

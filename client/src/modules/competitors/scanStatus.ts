@@ -21,6 +21,11 @@ export function isScanning(competitor: Competitor): boolean {
   return competitor.status === "active" && (status === "queued" || status === "running");
 }
 
+/** Its first or next result can be here any moment. */
+export function isWaitingForScan(competitor: Competitor): boolean {
+  return competitor.status === "active" && (!competitor.lastScan || isScanning(competitor));
+}
+
 /** One line on when the site was last checked. */
 export function describeLastScan(competitor: Competitor): string {
   if (competitor.status === "paused") return "Not being checked while paused";

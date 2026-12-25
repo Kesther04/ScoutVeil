@@ -23,7 +23,7 @@ export default function SignalMonitorPage(): ReactElement {
   const { id, Panel } = TABS.find((tab) => tab.id === params.get("tab")) ?? TABS[0];
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <CompetitorFilter
           value={competitorId}

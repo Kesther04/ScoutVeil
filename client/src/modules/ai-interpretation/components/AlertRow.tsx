@@ -39,7 +39,7 @@ export default function AlertRow({ alert, onSetRead }: AlertRowProps): ReactElem
           {signal.summary}
         </p>
         {recommendation && (
-          <p className="text-sm text-[#CBD5E1] leading-relaxed mt-1 break-words">
+          <p className="text-sm text-[#CBD5E1] leading-relaxed mt-1 max-w-[90ch] break-words">
             <span className="text-[#E4E2ED]">{recommendation.title}.</span> {recommendation.detail}
           </p>
         )}

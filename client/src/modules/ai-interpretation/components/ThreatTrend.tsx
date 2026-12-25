@@ -47,6 +47,7 @@ export default function ThreatTrend({
       >
         {[MEDIUM_FROM, HIGH_FROM].map((score) => (
           <line
+            vectorEffect="non-scaling-stroke"
             key={score}
             x1={0}
             x2={WIDTH}
@@ -58,6 +59,7 @@ export default function ThreatTrend({
           />
         ))}
         <polyline
+          vectorEffect="non-scaling-stroke"
           points={points.map(({ x, y }) => `${x},${y}`).join(" ")}
           fill="none"
           stroke="#E8A64A"

@@ -45,7 +45,7 @@ export default function CompetitorCard({ competitor }: CompetitorCardProps): Rea
                   {describeSignalType(competitor.lastChangeType, competitor.lastChangePageType)}
                 </Badge>
               )}
-              <span className="text-xs text-[#565A72] font-mono">
+              <span className="text-xs text-[#94A3B8]">
                 {formatRelativeDate(competitor.lastChangeAt as string)}
               </span>
             </div>
@@ -54,11 +54,11 @@ export default function CompetitorCard({ competitor }: CompetitorCardProps): Rea
             </p>
           </>
         ) : (
-          <span className="text-xs text-[#565A72] font-mono">{describeLastScan(competitor)}</span>
+          <span className="text-xs text-[#94A3B8]">{describeLastScan(competitor)}</span>
         )}
       </div>
 
-      <MoreHorizontal className="w-4 h-4 text-[#565A72] group-hover:text-[#94A3B8] transition-colors shrink-0" />
+      <MoreHorizontal className="w-4 h-4 text-[#94A3B8] group-hover:text-[#94A3B8] transition-colors shrink-0" />
     </Link>
   );
 }

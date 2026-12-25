@@ -51,6 +51,7 @@ export default function ReviewTrendChart({
           {[0, 50, 100].map((percent) => (
             <g key={percent}>
               <line
+                vectorEffect="non-scaling-stroke"
                 x1={PADDING.left}
                 x2={WIDTH - PADDING.right}
                 y1={toY(percent)}
@@ -70,6 +71,7 @@ export default function ReviewTrendChart({
             </g>
           ))}
           <path
+            vectorEffect="non-scaling-stroke"
             d={toPath(points)}
             fill="none"
             stroke="#E8A64A"
@@ -79,6 +81,7 @@ export default function ReviewTrendChart({
           />
           {current && (
             <line
+              vectorEffect="non-scaling-stroke"
               x1={current.x}
               x2={current.x}
               y1={PADDING.top}

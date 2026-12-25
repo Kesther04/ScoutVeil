@@ -38,7 +38,9 @@ export default function ActionRecommendationCard({
     <li className="px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-6">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-[#E4E2ED]">{title}</p>
-        <p className="text-sm text-[#CBD5E1] leading-relaxed mt-1 break-words">{detail}</p>
+        <p className="text-sm text-[#CBD5E1] leading-relaxed mt-1 max-w-[90ch] break-words">
+          {detail}
+        </p>
         <p className="text-xs text-[#94A3B8] leading-relaxed mt-2 break-words">
           {!hideCompetitor && (
             <>

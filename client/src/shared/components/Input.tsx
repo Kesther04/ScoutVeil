@@ -33,7 +33,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         {error ? (
           <p className="text-xs text-[#E85A4A]">{error}</p>
         ) : hint ? (
-          <p className="text-xs text-[#565A72]">{hint}</p>
+          <p className="text-xs text-[#94A3B8]">{hint}</p>
         ) : null}
       </div>
     );

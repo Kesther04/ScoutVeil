@@ -18,6 +18,7 @@ import Logo from "../shared/components/Logo";
 import Modal from "../shared/components/Modal";
 import CompetitorForm from "../modules/competitors/components/CompetitorForm";
 import { CompetitorsProvider } from "../modules/competitors";
+import type { ShellContext } from "../modules/competitors/hooks/useAddCompetitor";
 import { useCompetitors } from "../modules/competitors/hooks/useCompetitors";
 import { AlertsProvider, RealTimeAlertToast } from "../modules/ai-interpretation";
 import { useRealTimeAlerts } from "../modules/ai-interpretation/hooks/useRealTimeAlerts";
@@ -387,14 +388,16 @@ function Shell(): ReactElement {
       />
       <div className="flex-1 min-w-0 flex flex-col">
         <Topbar user={user} logout={logout} onMenuClick={() => setMobileSidebarOpen(true)} />
-        <main className="flex-1 px-6 py-8">
-          <Outlet />
+        <main className="flex-1 w-full max-w-[120rem] mx-auto px-4 lg:px-6 py-8">
+          <Outlet
+            context={{ openAddCompetitor: () => setIsModalOpen(true) } satisfies ShellContext}
+          />
           <RealTimeAlertToast />
           <Modal
             isOpen={isModalOpen}
             onClose={() => setIsModalOpen(false)}
             title="Add a competitor"
-            subtitle="We'll check their homepage, pricing page and blog every day."
+            subtitle="The first check starts right away."
           >
             <CompetitorForm
               onSubmit={async (payload) => {

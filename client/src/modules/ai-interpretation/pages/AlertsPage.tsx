@@ -32,7 +32,7 @@ export default function AlertsPage(): ReactElement {
   const { params, setParams } = useQueryParams();
   const { id, Panel } = TABS.find((tab) => tab.id === params.get("tab")) ?? TABS[0];
   return (
-    <div className="max-w-4xl">
+    <div>
       <Tabs
         label="Alerts"
         tabs={[...TABS]}

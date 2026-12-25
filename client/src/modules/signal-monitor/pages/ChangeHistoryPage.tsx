@@ -44,7 +44,7 @@ export default function ChangeHistoryPage(): ReactElement {
   const setFilter = (updates: Record<string, string>) => setParams({ ...updates, page: "" });
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <CompetitorFilter
           value={competitorId}

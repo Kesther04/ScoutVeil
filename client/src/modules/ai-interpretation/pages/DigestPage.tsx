@@ -60,7 +60,7 @@ export default function DigestPage(): ReactElement {
   }
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <div className="flex flex-wrap items-center gap-3 mb-5">
         <div className="flex items-center gap-2">
           <button

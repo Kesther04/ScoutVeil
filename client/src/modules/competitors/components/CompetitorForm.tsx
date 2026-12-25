@@ -9,7 +9,8 @@ import type { CreateCompetitorPayload } from "../types";
 
 type CompetitorFormProps = {
   onSubmit: (payload: CreateCompetitorPayload) => Promise<void>;
-  onCancel: () => void;
+  /** Leave out where there's nothing to go back to. */
+  onCancel?: () => void;
 };
 
 export default function CompetitorForm({ onSubmit, onCancel }: CompetitorFormProps): ReactElement {
@@ -65,9 +66,11 @@ export default function CompetitorForm({ onSubmit, onCancel }: CompetitorFormPro
         hint="Helps you tell competitors apart at a glance."
       />
       <div className="flex items-center justify-end gap-3 mt-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          Cancel
-        </Button>
+        {onCancel && (
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
         <Button type="submit" isLoading={isSubmitting}>
           Start tracking
         </Button>

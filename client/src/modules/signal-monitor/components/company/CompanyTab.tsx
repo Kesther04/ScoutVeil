@@ -19,7 +19,7 @@ export default function CompanyTab({ competitorId }: { competitorId: string }): 
   return (
     <div className="flex flex-col gap-6">
       {summary.funding.length + summary.execChanges.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
           {summary.funding.map((news) => (
             <FundingUpdateCard key={news.id} news={news} />
           ))}

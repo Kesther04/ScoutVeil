@@ -24,7 +24,7 @@ export default function OsintPage(): ReactElement {
   const { id, Panel } = TABS.find((tab) => tab.id === params.get("tab")) ?? TABS[0];
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <div className="mb-4">
         <CompetitorFilter
           value={competitorId}

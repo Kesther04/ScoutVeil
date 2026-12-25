@@ -1,21 +1,19 @@
 // src/modules/competitors/pages/CompetitorsPage.tsx
-import { useState } from "react";
 import type { ReactElement } from "react";
 import { Plus } from "lucide-react";
 import Button from "../../../shared/components/Button";
-import Modal from "../../../shared/components/Modal";
+import { useAddCompetitor } from "../hooks/useAddCompetitor";
 import { useCompetitors } from "../hooks/useCompetitors";
-import CompetitorForm from "../components/CompetitorForm";
 import CompetitorList from "../components/CompetitorList";
 
 export default function CompetitorsPage(): ReactElement {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const { competitors, isLoading, error, organization, addCompetitor } = useCompetitors();
+  const openAddCompetitor = useAddCompetitor();
+  const { competitors, isLoading, error, organization } = useCompetitors();
   const limit = organization?.competitorLimit;
   const isAtLimit = limit !== undefined && competitors.length >= limit;
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <div className="flex items-center justify-between mb-6">
         <p className="text-sm text-[#94A3B8]">
           {isLoading
@@ -25,7 +23,7 @@ export default function CompetitorsPage(): ReactElement {
               }`}
         </p>
         <Button
-          onClick={() => setIsModalOpen(true)}
+          onClick={openAddCompetitor}
           size="sm"
           disabled={isAtLimit}
           title={isAtLimit ? "You've reached your plan's competitor limit" : undefined}
@@ -39,23 +37,8 @@ export default function CompetitorsPage(): ReactElement {
         competitors={competitors}
         isLoading={isLoading}
         error={error}
-        onAddClick={() => setIsModalOpen(true)}
+        onAddClick={openAddCompetitor}
       />
-
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="Add a competitor"
-        subtitle="We'll check their homepage, pricing page and blog every day."
-      >
-        <CompetitorForm
-          onSubmit={async (payload) => {
-            await addCompetitor(payload);
-            setIsModalOpen(false);
-          }}
-          onCancel={() => setIsModalOpen(false)}
-        />
-      </Modal>
     </div>
   );
 }

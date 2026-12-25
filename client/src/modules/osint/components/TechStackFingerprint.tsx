@@ -25,7 +25,7 @@ export default function TechStackFingerprint({
       emptyTitle="No tools recognised yet"
       emptyDescription="Analytics, payment, chat and other tools are recognised from what a public homepage loads, every day."
     >
-      <div className="flex flex-col gap-3">
+      <div className="grid gap-3 xl:grid-cols-2 items-start">
         {[...byCompetitor].map(([id, entries]) => (
           <StackCard key={id} entries={entries} />
         ))}

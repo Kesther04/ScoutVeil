@@ -16,7 +16,7 @@ import { useChangeHistory } from "../../signal-monitor/hooks/useChangeHistory";
 import CompetitorDetailsHeader from "../components/CompetitorDetailsHeader";
 import { useCompetitor } from "../hooks/useCompetitor";
 import { useCompetitors } from "../hooks/useCompetitors";
-import { isScanning } from "../scanStatus";
+import { isWaitingForScan } from "../scanStatus";
 
 const POLL_MS = 5_000;
 const RECENT_COUNT = 30;
@@ -38,16 +38,15 @@ export default function CompetitorDetailsPage(): ReactElement {
   const { narratives } = useNarratives(competitorId);
 
   // While a scan is on its way, keep checking so its result appears by itself.
-  const isWaitingForScan =
-    competitor?.status === "active" && (!competitor.lastScan || isScanning(competitor));
+  const isWaiting = competitor !== null && isWaitingForScan(competitor);
   useEffect(() => {
-    if (!isWaitingForScan) return;
+    if (!isWaiting) return;
     const timer = setInterval(() => {
       refetch();
       refetchHistory();
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [isWaitingForScan, refetch, refetchHistory]);
+  }, [isWaiting, refetch, refetchHistory]);
 
   if (isLoading) return <Loader label="Loading competitor" fullHeight />;
 
@@ -61,8 +60,9 @@ export default function CompetitorDetailsPage(): ReactElement {
     );
   }
 
+  const hasAdvice = narratives.length > 0 || recommendations.length > 0;
   return (
-    <div className="max-w-4xl">
+    <div>
       <CompetitorDetailsHeader
         competitor={competitor}
         onTogglePause={async () => {
@@ -85,38 +85,48 @@ export default function CompetitorDetailsPage(): ReactElement {
           <ThreatScoreBreakdown score={threatScore} />
         </div>
       )}
-      {narratives.length > 0 && (
-        <div className="mb-8">
-          <NarrativeSummary stories={narratives} />
-        </div>
-      )}
-      {recommendations.length > 0 && (
-        <section className="mb-8">
-          <h3 className="text-sm font-medium text-[#E4E2ED] mb-4">What you could do</h3>
-          <ul className="rounded-xl border border-white/10 bg-white/2 divide-y divide-white/5">
-            {recommendations.map((recommendation) => (
-              <ActionRecommendationCard
-                key={recommendation.id}
-                recommendation={recommendation}
-                onSetDone={setDone}
-                hideCompetitor
-              />
-            ))}
-          </ul>
-        </section>
-      )}
-      <div className="flex items-baseline justify-between gap-3 mb-4">
-        <h3 className="text-sm font-medium text-[#E4E2ED]">Change history</h3>
-        {history.total > 0 && (
-          <Link
-            to={`/app/signals/history?competitorId=${competitorId}`}
-            className="text-xs text-[#94A3B8] hover:text-[#E4E2ED] transition-colors"
-          >
-            {history.total > RECENT_COUNT ? `See all ${history.total}` : "Filter by type or date"}
-          </Link>
+      <div
+        className={
+          hasAdvice ? "grid gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start" : ""
+        }
+      >
+        {hasAdvice && (
+          <div className="flex flex-col gap-8 xl:order-last">
+            <NarrativeSummary stories={narratives} />
+            {recommendations.length > 0 && (
+              <section>
+                <h3 className="text-sm font-medium text-[#E4E2ED] mb-4">What you could do</h3>
+                <ul className="rounded-xl border border-white/10 bg-white/2 divide-y divide-white/5">
+                  {recommendations.map((recommendation) => (
+                    <ActionRecommendationCard
+                      key={recommendation.id}
+                      recommendation={recommendation}
+                      onSetDone={setDone}
+                      hideCompetitor
+                    />
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
         )}
+        <section>
+          <div className="flex items-baseline justify-between gap-3 mb-4">
+            <h3 className="text-sm font-medium text-[#E4E2ED]">Change history</h3>
+            {history.total > 0 && (
+              <Link
+                to={`/app/signals/history?competitorId=${competitorId}`}
+                className="text-xs text-[#94A3B8] hover:text-[#E4E2ED] transition-colors"
+              >
+                {history.total > RECENT_COUNT
+                  ? `See all ${history.total}`
+                  : "Filter by type or date"}
+              </Link>
+            )}
+          </div>
+          <ChangeHistoryTimeline {...history} onRetry={refetchHistory} hideCompetitor />
+        </section>
       </div>
-      <ChangeHistoryTimeline {...history} onRetry={refetchHistory} hideCompetitor />
     </div>
   );
 }
