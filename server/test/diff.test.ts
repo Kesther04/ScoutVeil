@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { detectChange } from "../src/modules/signal-monitor/website/website.differ";
-import { condenseDiff, diffText } from "../src/shared/utils/diff";
+import { condenseDiff, diffText, hasMeaningfulChange } from "../src/shared/utils/diff";
 
 test("whitespace differences are not changes", () => {
-  assert.equal(detectChange("homepage", "Hello   world\n\nBye", "Hello world\n  Bye \n"), null);
+  const diff = diffText("Hello   world\n\nBye", "Hello world\n  Bye \n");
+  assert.equal(hasMeaningfulChange(diff), false);
 });
 
 test("reports added and removed lines", () => {
@@ -17,17 +17,6 @@ test("appending a line doesn't mark the previous last line as changed", () => {
   const diff = diffText("a\nb", "a\nb\nc");
   assert.equal(diff.addedCount, 1);
   assert.equal(diff.removedCount, 0);
-});
-
-test("a price change on the pricing page is high severity and named", () => {
-  const change = detectChange("pricing", "Pro $29 / month", "Pro $39 / month");
-  assert.equal(change?.severity, "HIGH");
-  assert.equal(change?.summary, "Pricing page changed: price points added $39; removed $29");
-});
-
-test("other edits are ranked by page", () => {
-  assert.equal(detectChange("pricing", "Pro $29", "Pro $29\nSSO")?.severity, "MEDIUM");
-  assert.equal(detectChange("homepage", "Now $29", "Now $39")?.severity, "LOW");
 });
 
 test("condensing keeps changes with context and counts the rest", () => {

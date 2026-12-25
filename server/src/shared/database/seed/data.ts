@@ -1,4 +1,8 @@
 import type { ThreatLevel } from "@prisma/client";
+import type {
+  ChangeItem,
+  PricingPlan,
+} from "../../../modules/signal-monitor/website/website.types";
 
 export interface SeedCompetitor {
   name: string;
@@ -8,6 +12,9 @@ export interface SeedCompetitor {
     pageType: "homepage" | "pricing";
     severity: ThreatLevel;
     summary: string;
+    changes: ChangeItem[];
+    plansBefore?: PricingPlan[];
+    plansAfter?: PricingPlan[];
     removed: string[];
     added: string[];
   }[];
@@ -34,8 +41,15 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
       {
         daysAgo: 48,
         pageType: "homepage",
-        severity: "LOW",
-        summary: "Homepage changed: 1 line added, 1 removed",
+        severity: "MEDIUM",
+        summary: 'Headline rewritten to "Analytics for growing teams"',
+        changes: [
+          {
+            kind: "headline_rewritten",
+            from: "Simple analytics for startups",
+            to: "Analytics for growing teams",
+          },
+        ],
         removed: ["Simple analytics for startups"],
         added: ["Analytics for growing teams"],
       },
@@ -43,23 +57,39 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
         daysAgo: 16,
         pageType: "pricing",
         severity: "HIGH",
-        summary: "Pricing page changed: price points added $79; removed $49",
+        summary: "Growth price changed from $49 to $79",
+        changes: [{ kind: "price_changed", plan: "Growth", from: "$49", to: "$79" }],
+        plansBefore: [{ name: "Growth", price: "$49" }],
+        plansAfter: [{ name: "Growth", price: "$79" }],
         removed: ["Growth $49 / month", "Unlimited seats"],
         added: ["Growth $79 / month", "Up to 10 seats"],
       },
       {
         daysAgo: 4,
         pageType: "pricing",
-        severity: "MEDIUM",
-        summary: "Pricing page changed: 3 lines added, 0 removed",
+        severity: "HIGH",
+        summary: "New plan: Enterprise (Custom pricing)",
+        changes: [{ kind: "plan_added", plan: "Enterprise", price: "Custom pricing" }],
+        plansBefore: [{ name: "Growth", price: "$79" }],
+        plansAfter: [
+          { name: "Growth", price: "$79" },
+          { name: "Enterprise", price: "Custom pricing" },
+        ],
         removed: [],
         added: ["Enterprise", "Custom pricing", "SSO, audit logs and a dedicated manager"],
       },
       {
         daysAgo: 2,
         pageType: "homepage",
-        severity: "LOW",
-        summary: "Homepage changed: 1 line added, 1 removed",
+        severity: "MEDIUM",
+        summary: 'Headline rewritten to "The analytics platform enterprises trust"',
+        changes: [
+          {
+            kind: "headline_rewritten",
+            from: "Analytics for growing teams",
+            to: "The analytics platform enterprises trust",
+          },
+        ],
         removed: ["Analytics for growing teams"],
         added: ["The analytics platform enterprises trust"],
       },
@@ -105,7 +135,8 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
         daysAgo: 30,
         pageType: "homepage",
         severity: "LOW",
-        summary: "Homepage changed: 2 lines added, 0 removed",
+        summary: "Homepage text changed: 2 lines added, 0 removed",
+        changes: [{ kind: "content_changed", added: 2, removed: 0 }],
         removed: [],
         added: ["New: Beaconly Mobile is in private beta", "Join the waitlist"],
       },
@@ -113,7 +144,8 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
         daysAgo: 9,
         pageType: "homepage",
         severity: "LOW",
-        summary: "Homepage changed: 1 line added, 1 removed",
+        summary: "Homepage text changed: 1 line added, 1 removed",
+        changes: [{ kind: "content_changed", added: 1, removed: 1 }],
         removed: ["Join the waitlist"],
         added: ["Download Beaconly Mobile for iOS"],
       },
@@ -143,7 +175,8 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
         daysAgo: 37,
         pageType: "homepage",
         severity: "LOW",
-        summary: "Homepage changed: 1 line added, 1 removed",
+        summary: "Homepage text changed: 1 line added, 1 removed",
+        changes: [{ kind: "content_changed", added: 1, removed: 1 }],
         removed: ["Trusted by 400 teams"],
         added: ["Trusted by 450 teams"],
       },

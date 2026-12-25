@@ -199,13 +199,17 @@ model WebsiteSnapshot {
   id             String   @id @default(cuid())
   competitorId   String
   organizationId String
-  pageType       String // "homepage" | "pricing" | "blog" etc
+  pageType       String // "homepage" | "pricing" | "blog"
   url            String
   contentHash    String
   rawContent     String   @db.Text
+  /// What was recognised on the page: headline, headings, plans, blog posts
+  structure      Json?
   /// Legacy: diffs now live in WebsiteDiff. Kept so old rows stay readable.
   diffSummary    String?  @db.Text
   scannedAt      DateTime @default(now())
+  /// The last scan that still found this same content
+  lastSeenAt     DateTime @default(now())
 
   competitor Competitor    @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
   diffsFrom  WebsiteDiff[] @relation("diffBefore")

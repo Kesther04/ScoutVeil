@@ -1,4 +1,4 @@
-import { diffLines as computeLineDiff } from "diff";
+import { diffArrays } from "diff";
 
 /** "gap" stands in for a run of unchanged lines that condenseDiff left out. */
 export type DiffLineType = "added" | "removed" | "context" | "gap";
@@ -24,19 +24,33 @@ export function normalizeText(text: string): string {
 }
 
 /** Line-level diff of two texts, ignoring whitespace. Shared by anything that
- *  compares snapshots (website pages now, Wayback captures later). Mirrored
- *  by the client's shared/utils/diff.ts. */
-export function diffText(previous: string, next: string): TextDiffResult {
-  // The trailing newline keeps the last line from differing only by its ending.
-  const parts = computeLineDiff(`${normalizeText(previous)}\n`, `${normalizeText(next)}\n`);
-  const lines = parts.flatMap((part) => {
-    const type: DiffLineType = part.added ? "added" : part.removed ? "removed" : "context";
-    return part.value
+ *  compares snapshots. `keyOf` decides what makes two lines the same: return
+ *  null to leave a line out of the comparison altogether. Mirrored by the
+ *  client's shared/utils/diff.ts. */
+export function diffText(
+  previous: string,
+  next: string,
+  keyOf: (line: string) => string | null = (line) => line
+): TextDiffResult {
+  const toLines = (text: string) =>
+    normalizeText(text)
       .split("\n")
       .filter(Boolean)
-      .map((text) => ({ type, text }));
-  });
+      .map((line) => ({ text: line, key: keyOf(line) }))
+      .filter((line) => line.key !== null);
 
+  const parts = diffArrays(toLines(previous), toLines(next), {
+    comparator: (a, b) => a.key === b.key,
+  });
+  return toDiffResult(
+    parts.flatMap((part) => {
+      const type: DiffLineType = part.added ? "added" : part.removed ? "removed" : "context";
+      return part.value.map(({ text }) => ({ type, text }));
+    })
+  );
+}
+
+export function toDiffResult(lines: DiffLine[]): TextDiffResult {
   return {
     lines,
     addedCount: lines.filter((line) => line.type === "added").length,

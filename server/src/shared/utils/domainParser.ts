@@ -28,13 +28,4 @@ export function parseDomain(input: string): string | null {
   return isDomain.test(domain) ? domain : null;
 }
 
-export type WebsitePageType = "homepage" | "pricing";
-
-/** Best-effort URL guesses for the pages we scan. There's no page discovery
- *  yet, so an unusual pricing URL is reported as "not found". */
-export function buildPageUrls(domain: string): Record<WebsitePageType, string> {
-  return {
-    homepage: `https://${domain}/`,
-    pricing: `https://${domain}/pricing`,
-  };
-}
+export type WebsitePageType = "homepage" | "pricing" | "blog";

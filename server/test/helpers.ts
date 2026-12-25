@@ -1,7 +1,35 @@
 import { randomUUID } from "crypto";
 import type { AddressInfo } from "net";
+import { setTimeout as sleep } from "timers/promises";
 import app from "../src/app";
+import type { FetchedPage } from "../src/infrastructure/scraper/page-fetcher";
 import { prisma } from "../src/shared/database";
+
+/** A successfully fetched page, as the scraper returns it. */
+export function fakePage(url: string, fields: Partial<FetchedPage> = {}): FetchedPage {
+  return {
+    ok: true,
+    url,
+    finalUrl: url,
+    status: 200,
+    title: "",
+    text: "",
+    headline: null,
+    headings: [],
+    links: [],
+    embeds: [],
+    ...fields,
+  };
+}
+
+export async function waitFor<T>(check: () => Promise<T | null | undefined | false>): Promise<T> {
+  for (let i = 0; i < 100; i++) {
+    const value = await check();
+    if (value) return value;
+    await sleep(50);
+  }
+  throw new Error("Timed out waiting");
+}
 
 export type Session = {
   token: string;

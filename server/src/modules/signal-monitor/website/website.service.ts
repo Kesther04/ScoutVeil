@@ -1,22 +1,55 @@
-import type { WebsiteDiff } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { signalDetected } from "../../../infrastructure/events/signal.events";
+import type { FetchedPage, PageResult } from "../../../infrastructure/scraper/page-fetcher";
 import { AppError } from "../../../shared/utils/appError";
 import { condenseDiff, normalizeText, type DiffLine } from "../../../shared/utils/diff";
 import type { WebsitePageType } from "../../../shared/utils/domainParser";
+import { extractPosts } from "./website.blog";
 import { detectChange, hashContent } from "./website.differ";
-import { websiteRepository, type WebsiteSignal } from "./website.repository";
-import { scrapePage } from "./website.scraper";
-import type { PageScanResult, ScanTarget, WebsiteChangeDTO } from "./website.types";
+import { extractPlans } from "./website.pricing";
+import {
+  websiteRepository,
+  type DiffWithSnapshots,
+  type WebsiteSignal,
+} from "./website.repository";
+import { scrapeHomepage, scrapePage } from "./website.scraper";
+import type {
+  ChangeItem,
+  PageContent,
+  PageScanResult,
+  PageSnapshotDTO,
+  ScanTarget,
+  SnapshotStructure,
+  WebsiteChangeDTO,
+} from "./website.types";
 
-const PAGE_TYPES: WebsitePageType[] = ["homepage", "pricing"];
+const OTHER_PAGES = ["pricing", "blog"] as const;
 
 export const websiteService = {
   /** Scrapes each tracked page of one competitor and records what changed.
    *  A page that can't be read is reported in the results, not thrown. */
   async scanCompetitor(target: ScanTarget): Promise<PageScanResult[]> {
-    const results: PageScanResult[] = [];
-    for (const pageType of PAGE_TYPES) {
-      results.push({ pageType, outcome: await scanPage(target, pageType) });
+    const homepage = await scrapeHomepage(target.domain);
+    const results: PageScanResult[] = [
+      {
+        pageType: "homepage",
+        outcome: await recordPage(target, "homepage", homepage, () =>
+          scrapeHomepage(target.domain)
+        ),
+      },
+    ];
+
+    for (const pageType of OTHER_PAGES) {
+      // Nothing else on the site can work either.
+      if (!homepage.ok && (homepage.reason === "dns" || homepage.reason === "unsafe")) {
+        results.push({ pageType, outcome: homepage.reason });
+        continue;
+      }
+      const scrape = () => scrapePage(target.domain, pageType, homepage.ok ? homepage : null);
+      results.push({
+        pageType,
+        outcome: await recordPage(target, pageType, await scrape(), scrape),
+      });
     }
     return results;
   },
@@ -37,28 +70,69 @@ export const websiteService = {
   },
 };
 
-async function scanPage(
+/** Compares a scraped page with its last snapshot, and saves it when it's new
+ *  or has really changed. */
+async function recordPage(
   target: ScanTarget,
-  pageType: WebsitePageType
+  pageType: WebsitePageType,
+  page: PageResult,
+  scrapeAgain: () => Promise<PageResult>
 ): Promise<PageScanResult["outcome"]> {
-  const page = await scrapePage(target.domain, pageType);
   if (!page.ok) return page.reason;
 
-  const text = normalizeText(page.text);
+  const content = toContent(page, pageType);
   const previous = await websiteRepository.getLatestSnapshot(target.id, pageType);
-  const detected = previous ? detectChange(pageType, previous.rawContent, text) : null;
-  if (previous && !detected) return "unchanged";
+  let detected = null;
 
+  if (previous) {
+    const comparison = {
+      pageType,
+      previous: { ...readStructure(previous.structure), text: previous.rawContent },
+      history: await websiteRepository.listOlderTexts(target.id, pageType),
+    };
+    if (detectChange({ ...comparison, loads: [content] })) {
+      // Load it once more before believing it. Rotating content, A/B tests and
+      // half-loaded pages differ between two visits. Real edits don't.
+      const second = await scrapeAgain();
+      if (!second.ok) return second.reason;
+      detected = detectChange({ ...comparison, loads: [content, toContent(second, pageType)] });
+    }
+    if (!detected) {
+      await websiteRepository.markSeen(previous.id);
+      return "unchanged";
+    }
+  }
+
+  const { text, ...structure } = content;
   const signal = await websiteRepository.saveSnapshot({
     target,
     pageType,
     url: page.finalUrl,
     contentHash: hashContent(text),
     text,
+    structure: {
+      ...structure,
+      plans: pageType === "pricing" ? extractPlans(text, content.headings) : [],
+    },
     change: previous && detected ? { previousSnapshotId: previous.id, detected } : null,
   });
   if (signal) signalDetected.emit(signal);
   return detected ? "changed" : "baseline";
+}
+
+const emptyStructure: SnapshotStructure = { headline: null, headings: [], plans: [], posts: [] };
+
+function readStructure(value: Prisma.JsonValue | undefined): SnapshotStructure {
+  return { ...emptyStructure, ...(value as Partial<SnapshotStructure> | null) };
+}
+
+function toContent(page: FetchedPage, pageType: WebsitePageType): PageContent {
+  return {
+    text: normalizeText(page.text),
+    headline: page.headline,
+    headings: page.headings,
+    posts: pageType === "blog" ? extractPosts(page) : [],
+  };
 }
 
 async function attachDiffs(
@@ -71,8 +145,11 @@ async function attachDiffs(
   return signals.map((signal) => toDTO(signal, diffById.get(signal.sourceRef ?? "")));
 }
 
-function toDTO(signal: WebsiteSignal, diff: WebsiteDiff | undefined): WebsiteChangeDTO {
-  const evidence = signal.evidence as { pageType?: WebsitePageType } | null;
+function toDTO(signal: WebsiteSignal, diff: DiffWithSnapshots | undefined): WebsiteChangeDTO {
+  const evidence = signal.evidence as {
+    pageType?: WebsitePageType;
+    changes?: ChangeItem[];
+  } | null;
 
   return {
     id: signal.id,
@@ -81,11 +158,19 @@ function toDTO(signal: WebsiteSignal, diff: WebsiteDiff | undefined): WebsiteCha
     competitorName: signal.competitor.name,
     pageType: evidence?.pageType ?? "homepage",
     detectedAt: signal.detectedAt.toISOString(),
+    severity: signal.severity.toLowerCase() as WebsiteChangeDTO["severity"],
     summary: signal.summary,
+    sourceUrl: signal.sourceUrl,
+    changes: evidence?.changes ?? [],
     diffAddedCount: diff?.addedCount ?? 0,
     diffRemovedCount: diff?.removedCount ?? 0,
     diffLines: diff ? condenseDiff(diff.lines as DiffLine[]) : [],
-    beforeSnapshotUrl: null,
-    afterSnapshotUrl: null,
+    before: diff?.beforeSnapshot ? toSnapshotDTO(diff.beforeSnapshot) : null,
+    after: diff ? toSnapshotDTO(diff.afterSnapshot) : null,
   };
+}
+
+function toSnapshotDTO(snapshot: DiffWithSnapshots["afterSnapshot"]): PageSnapshotDTO {
+  const { headline, plans } = readStructure(snapshot.structure);
+  return { capturedAt: snapshot.scannedAt.toISOString(), url: snapshot.url, headline, plans };
 }

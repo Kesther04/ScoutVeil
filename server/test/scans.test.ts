@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, mock, test } from "node:test";
-import { setTimeout as sleep } from "node:timers/promises";
 import type { Signal } from "@prisma/client";
 import type { Worker } from "bullmq";
 import { alertRaised } from "../src/infrastructure/events/alert.events";
@@ -12,7 +11,7 @@ import { getWebsiteScanQueue } from "../src/infrastructure/queues/website-scan.q
 import { startScanWorkers } from "../src/infrastructure/queues/workers";
 import * as pageFetcher from "../src/infrastructure/scraper/page-fetcher";
 import { prisma } from "../src/shared/database";
-import { startApp, type Session } from "./helpers";
+import { fakePage, startApp, waitFor, type Session } from "./helpers";
 
 let app: Awaited<ReturnType<typeof startApp>>;
 let session: Session;
@@ -27,7 +26,7 @@ before(async () => {
     const page = pages[url] ?? "not_found";
     return FAILURES.has(page)
       ? { ok: false, url, reason: page as pageFetcher.PageFailureReason, detail: "test" }
-      : { ok: true, url, finalUrl: url, status: 200, title: "", text: page };
+      : fakePage(url, { text: page });
   });
   app = await startApp();
   registerEventSubscribers();
@@ -54,15 +53,6 @@ async function createCompetitor(domain = "rival.example", status: "ACTIVE" | "PA
 
 const runsFor = (competitorId: string) =>
   prisma.scanRun.findMany({ where: { competitorId }, orderBy: { startedAt: "asc" } });
-
-async function waitFor<T>(check: () => Promise<T | null | undefined | false>): Promise<T> {
-  for (let i = 0; i < 100; i++) {
-    const value = await check();
-    if (value) return value;
-    await sleep(50);
-  }
-  throw new Error("Timed out waiting");
-}
 
 const waitForClosedRun = (competitorId: string, count = 1) =>
   waitFor(async () => {
@@ -101,7 +91,7 @@ test("adding a competitor scans it right away, and later changes become signals"
   const { body } = await app.request("GET", "/signals/website", session);
   assert.equal(body.data.length, 1);
   assert.equal(body.data[0].pageType, "pricing");
-  assert.equal(body.data[0].summary, "Pricing page changed: price points added $39; removed $29");
+  assert.equal(body.data[0].summary, "Pro price changed from $29 to $39");
   assert.deepEqual(
     body.data[0].diffLines.map((line: { type: string }) => line.type),
     ["context", "removed", "added"]

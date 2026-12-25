@@ -75,6 +75,7 @@ async function seedCompetitor(seed: SeedCompetitor): Promise<number> {
         ...page,
         contentHash: `seed-${competitorId}-${change.daysAgo}-before`,
         rawContent: change.removed.join("\n"),
+        structure: { plans: change.plansBefore ?? [] },
         scannedAt: new Date(at.getTime() - DAY_MS),
       },
     });
@@ -83,6 +84,7 @@ async function seedCompetitor(seed: SeedCompetitor): Promise<number> {
         ...page,
         contentHash: `seed-${competitorId}-${change.daysAgo}-after`,
         rawContent: change.added.join("\n"),
+        structure: { plans: change.plansAfter ?? [] },
         scannedAt: at,
       },
     });
@@ -106,7 +108,7 @@ async function seedCompetitor(seed: SeedCompetitor): Promise<number> {
       signalType: "WEBSITE",
       severity: change.severity,
       summary: change.summary,
-      evidence: { pageType: change.pageType },
+      evidence: { pageType: change.pageType, changes: change.changes },
       sourceUrl: url,
       sourceTable: "website_diffs",
       sourceRef: diff.id,

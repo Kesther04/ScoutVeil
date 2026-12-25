@@ -4,6 +4,7 @@ import { scraperConfig } from "../../config/scraper";
 import { logger } from "../../shared/utils/logger";
 import { getRandomUserAgent } from "../../shared/utils/userAgentRotator";
 import { proxyRotator, type Proxy } from "../proxy/proxy-rotator";
+import { Semaphore } from "../../shared/utils/semaphore";
 import { domainLimiter } from "./domain-limiter";
 import { isPublicAddress, isPublicHost } from "./url-guard";
 
@@ -26,8 +27,17 @@ export type FetchedPage = {
   status: number;
   title: string;
   text: string;
+  /** The first <h1>, usually the page's headline. */
+  headline: string | null;
+  /** Text of every visible h1 to h4, in page order. */
+  headings: string[];
+  links: PageLink[];
+  /** Addresses of iframes and scripts, which show what a page embeds. */
+  embeds: string[];
   screenshot?: Buffer;
 };
+
+export type PageLink = { text: string; url: string };
 
 export type PageFailure = {
   ok: false;
@@ -55,6 +65,7 @@ const SKIPPED_RESOURCES = new Set(["image", "media", "font"]);
 const NOISE_SELECTORS = [
   "noscript",
   "iframe",
+  "[aria-label*='cookie' i]",
   "#onetrust-consent-sdk",
   "#CybotCookiebotDialog",
   "#usercentrics-root",
@@ -65,6 +76,25 @@ const NOISE_SELECTORS = [
   "[id*='cookie-banner']",
   "[class*='cookie-consent']",
   "[id*='cookie-consent']",
+  "ins.adsbygoogle",
+  "[id^='google_ads']",
+  "[id^='div-gpt-ad']",
+  "[data-ad-slot]",
+  "[aria-label='Advertisement' i]",
+].join(",");
+
+/** Content that rotates by itself. The names are only a hint, so an element
+ *  is kept when it holds the headline, a price or most of the page. */
+const ROTATING_SELECTORS = [
+  "[aria-roledescription='carousel']",
+  "[class*='carousel' i]",
+  "[class*='testimonial' i]",
+  "[class*='marquee' i]",
+  "[class*='slider' i]",
+  "[class*='countdown' i]",
+  "[role='timer']",
+  ".swiper",
+  "marquee",
 ].join(",");
 
 const CHALLENGE_PATTERN =
@@ -105,11 +135,16 @@ export async function fetchPage(url: string, options: FetchOptions = {}): Promis
   return result;
 }
 
+/** Several queues open pages. This caps the browsers of all of them together,
+ *  so adding a scan type doesn't multiply memory use. */
+const browserSlots = new Semaphore(scraperConfig.concurrency);
+
 async function attemptFetch(
   url: string,
   proxy: Proxy | null,
   options: FetchOptions
 ): Promise<PageResult> {
+  const release = await browserSlots.acquire();
   let browser: Browser | undefined;
   let budget: NodeJS.Timeout | undefined;
 
@@ -144,6 +179,7 @@ async function attemptFetch(
   } finally {
     clearTimeout(budget);
     await browser?.close().catch(() => undefined);
+    release();
   }
 }
 
@@ -194,8 +230,8 @@ async function visitPage(
     .waitForLoadState("networkidle", { timeout: scraperConfig.settleTimeoutMs })
     .catch(() => undefined); // Pages with constant polling never go idle
 
-  const { title, text } = await readPage(page);
-  const failure = classifyResponse(url, response.status(), title, text);
+  const content = await readPage(page);
+  const failure = classifyResponse(url, response.status(), content.title, content.text);
   if (failure) return failure;
 
   return {
@@ -203,17 +239,56 @@ async function visitPage(
     url,
     finalUrl: page.url(),
     status: response.status(),
-    title,
-    text,
+    ...content,
     ...(options.screenshot ? { screenshot: await page.screenshot() } : {}),
   };
 }
 
-async function readPage(page: Page): Promise<{ title: string; text: string }> {
-  return page.evaluate((selectors) => {
-    document.querySelectorAll(selectors).forEach((element) => element.remove());
-    return { title: document.title, text: (document.body?.innerText ?? "").trim() };
-  }, NOISE_SELECTORS);
+type PageContent = Pick<
+  FetchedPage,
+  "title" | "text" | "headline" | "headings" | "links" | "embeds"
+>;
+
+/** Reads the page after removing noise. Runs inside the browser, so it can't
+ *  use anything from this file except its arguments. */
+async function readPage(page: Page): Promise<PageContent> {
+  return page.evaluate(
+    ({ noise, rotating }) => {
+      const textOf = (element: Element | null) =>
+        ((element as HTMLElement | null)?.innerText ?? "").replace(/\s+/g, " ").trim();
+      const embeds = [
+        ...document.querySelectorAll<HTMLIFrameElement | HTMLScriptElement>(
+          "iframe[src], script[src]"
+        ),
+      ].map((element) => element.src);
+
+      document.querySelectorAll(noise).forEach((element) => element.remove());
+      const pageLength = document.body?.innerText.length ?? 0;
+      document.querySelectorAll<HTMLElement>(rotating).forEach((element) => {
+        const isContent =
+          element.contains(document.querySelector("h1")) ||
+          /[$€£₦₹¥]\s?\d/.test(element.innerText) ||
+          element.innerText.length > pageLength / 2;
+        if (!isContent) element.remove();
+      });
+
+      return {
+        title: document.title,
+        text: (document.body?.innerText ?? "").trim(),
+        headline: textOf(document.querySelector("h1")) || null,
+        headings: [...document.querySelectorAll("h1, h2, h3, h4")]
+          .map(textOf)
+          .filter(Boolean)
+          .slice(0, 200),
+        links: [...document.querySelectorAll<HTMLAnchorElement>("a[href]")]
+          .map((link) => ({ text: link.innerText.trim(), url: link.href }))
+          .filter((link) => /^https?:/.test(link.url))
+          .slice(0, 2_000),
+        embeds: [...new Set(embeds)].filter((url) => /^https?:/.test(url)).slice(0, 300),
+      };
+    },
+    { noise: NOISE_SELECTORS, rotating: ROTATING_SELECTORS }
+  );
 }
 
 async function landedOnPublicHost(response: Response, usesProxy: boolean): Promise<boolean> {
