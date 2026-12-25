@@ -84,7 +84,7 @@ const isClosedRole = ({ signalType, summary }: Signal) =>
 
 const ALWAYS_KNOWN = new Set(
   (
-    "i ai api ssl tls dns sre ui ux sql css html url pr qa saas ceo cto cfo cro cmo coo hr it seo sso b2b us eu uk q1 q2 q3 q4 scoutveil " +
+    "faq roi sla kpi crm pdf i ai api ssl tls dns sre ui ux sql css html url pr qa saas ceo cto cfo cro cmo coo hr it seo sso b2b us eu uk q1 q2 q3 q4 scoutveil " +
     "monday tuesday wednesday thursday friday saturday sunday january february march april may " +
     "june july august september october november december jan feb mar apr jun jul aug sep sept " +
     "oct nov dec high medium low"
@@ -158,6 +158,15 @@ export function checkClaim(
     problems.push(`${quote} has names no signal has: ${[...new Set(names)].join(", ")}.`);
   }
   return problems;
+}
+
+const FILLER =
+  /\b(?:our|we|(?:the|this|these) signals?|monitor (?:closely|the situation)|stay (?:alert|vigilant|tuned)|keep an eye|game[- ]chang\w+|remains to be seen|in today's|fast-paced)\b/i;
+
+/** Phrases that say nothing, or speak for the reader. */
+export function checkFiller(texts: string[]): string[] {
+  const found = texts.map((text) => FILLER.exec(text)?.[0]).find(Boolean);
+  return found ? [`Don't write "${found}". Say something concrete, to "you".`] : [];
 }
 
 const textOf = ({ signal }: EvidenceItem) =>

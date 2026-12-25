@@ -4,7 +4,13 @@ import helmet from "helmet";
 import { env } from "./config/env";
 import { authRouter } from "./modules/users";
 import cookieParser from "cookie-parser";
-import { digestRoutes, narrativeRoutes, threatScoreRoutes } from "./modules/ai-interpretation";
+import {
+  alertRoutes,
+  digestRoutes,
+  narrativeRoutes,
+  recommendationRoutes,
+  threatScoreRoutes,
+} from "./modules/ai-interpretation";
 import { competitorRouter, dashboardRoutes } from "./modules/competitors";
 import { errorMiddleware } from "./shared/middlewares/error.middleware";
 import { osintRoutes } from "./modules/osint";
@@ -72,6 +78,8 @@ app.use("/signals/history", historyRoutes);
 app.use("/ai/threat-scores", threatScoreRoutes);
 app.use("/ai/digests", digestRoutes);
 app.use("/ai/narratives", narrativeRoutes);
+app.use("/ai/recommendations", recommendationRoutes);
+app.use("/ai/alerts", alertRoutes);
 app.use("/osint", osintRoutes);
 
 app.use(errorMiddleware);

@@ -2,18 +2,10 @@ import { useState, type ReactElement } from "react";
 import { ExternalLink } from "lucide-react";
 import { THREAT_LABELS } from "../../../shared/constants/threatLevels";
 import { formatRelativeDate } from "../../../shared/utils/formatDate";
-import type { ThreatCategory, ThreatScore } from "../types";
+import { CATEGORY_LABELS } from "../categories";
+import type { ThreatScore } from "../types";
 import ThreatTrend from "./ThreatTrend";
 
-const CATEGORY_LABELS: Record<ThreatCategory, string> = {
-  pricing: "Pricing",
-  messaging: "Messaging",
-  company: "Company news",
-  hiring: "Hiring",
-  customers: "Customer sentiment",
-  product: "Product activity",
-  infrastructure: "Infrastructure",
-};
 const LEVEL_COLORS = {
   low: "text-[#E4E2ED]",
   medium: "text-[#E8C24A]",

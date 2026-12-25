@@ -119,6 +119,8 @@ FRONTEND STRUCTURE
     │   │   │   ├── CitedSignals.tsx               # signals behind a statement
     │   │   │   ├── NarrativeSummary.tsx           # multi-signal narrative connection
     │   │   │   ├── ActionRecommendationCard.tsx
+    │   │   │   ├── AlertRow.tsx
+    │   │   │   ├── SignalOrigin.tsx
     │   │   │   ├── RealTimeAlertToast.tsx
     │   │   │   └── AlertPreferencesForm.tsx
     │   │   ├── pages/
@@ -128,7 +130,9 @@ FRONTEND STRUCTURE
     │   │   │   ├── useWeeklyDigest.ts
     │   │   │   ├── useNarratives.ts
     │   │   │   ├── useThreatScore.ts
-    │   │   │   └── useRealTimeAlerts.ts
+    │   │   │   ├── useRealTimeAlerts.ts
+    │   │   │   ├── useAlerts.ts
+    │   │   │   └── useRecommendations.ts
     │   │   ├── api.ts
     │   │   ├── types.ts
     │   │   └── index.ts
@@ -315,6 +319,7 @@ BACKEND STRUCTURE
     │   │
     │   ├── ai-interpretation/                             # Core Feature 3: AI Interpretation Engine
     │   │   ├── evidence.ts                                 # checks claims against the signals they cite
+    │   │   ├── default-actions.ts                          # suggestions without a language model
     │   │   ├── ask-with-checks.ts                          # sends bad model answers back
     │   │   ├── digest/
     │   │   │   ├── digest.controller.ts
@@ -354,8 +359,8 @@ BACKEND STRUCTURE
     │   │   │
     │   │   ├── alerts/
     │   │   │   ├── alert.controller.ts
-    │   │   │   ├── alert.service.ts                        # real-time alert triggers
-    │   │   │   ├── alert.dispatcher.ts                      # push/email/in-app
+    │   │   │   ├── alert.service.ts                        # who is told about what
+    │   │   │   ├── alert.dispatcher.ts                      # one email per person and competitor
     │   │   │   ├── alert.routes.ts
     │   │   │   ├── alert.repository.ts
     │   │   │   └── alert.types.ts
@@ -423,6 +428,7 @@ BACKEND STRUCTURE
     │   │   ├── review-scan.queue.ts
     │   │   ├── social-scan.queue.ts
     │   │   ├── osint-scan.queue.ts
+    │   │   ├── alert.queue.ts
     │   │   └── digest.queue.ts
     │   │
     │   ├── jobs/
@@ -437,6 +443,7 @@ BACKEND STRUCTURE
     │   │   ├── dns-scan.job.ts
     │   │   ├── ssl-scan.job.ts
     │   │   ├── threat-score.job.ts                          # recalculates scores
+    │   │   ├── alert.job.ts
     │   │   └── weekly-digest.job.ts                          # generates + sends digest
     │   │
     │   ├── scraper/

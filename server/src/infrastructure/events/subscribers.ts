@@ -1,5 +1,5 @@
-import { logger } from "../../shared/utils/logger";
 import { activeScanTypes } from "../jobs";
+import { enqueueAlerts } from "../queues/alert.queue";
 import { enqueueScan } from "../queues/scan-dispatcher";
 import { enqueueThreatScore } from "../queues/threat-score.queue";
 import { alertRaised } from "./alert.events";
@@ -27,11 +27,5 @@ export function registerEventSubscribers(): void {
     if (signal.severity === "HIGH" || signal.severity === "CRITICAL") alertRaised.emit({ signal });
   });
 
-  // The alerts module will subscribe here to deliver by email and in-app.
-  alertRaised.on(({ signal }) => {
-    logger.info("High priority signal", {
-      competitorId: signal.competitorId,
-      summary: signal.summary,
-    });
-  });
+  alertRaised.on(({ signal }) => enqueueAlerts(signal.competitorId));
 }

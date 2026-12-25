@@ -145,8 +145,23 @@ signals' own words. Weeks without signals never reach the model. These checks ca
 invented facts, not every weak interpretation, so the signals stay one click away.
 
 `npm run check:digests` in `server/` runs ten made-up competitor histories past the
-real model and prints the results. It needs a Groq key and uses up to about 60 requests.
+real model and prints the results. It needs a Groq key and uses about 30 requests, more
+when answers have to be corrected.
 Emails need `RESEND_API_KEY`; without it they're only logged.
+
+### Alerts and recommendations
+
+A change marked as important (a new price, a funding round, a shift in messaging)
+raises an alert. Everything found about a competitor within half a minute is handled
+together: each change gets one suggestion for what to do about it, and everyone in the
+organization is told in the app and by email, with one email for the lot. The app asks
+for new alerts every 30 seconds while its tab is visible. Under Alerts, Preferences,
+people choose the channels, the kinds of changes, and whether the weekly digest is
+emailed to them.
+
+Suggestions pass the same checks as the digest. Without a language model, or when its
+answers fail, a standard suggestion for that kind of change is used. The model knows
+nothing about your own product, so read its advice as a starting point.
 
 ## Built By
 

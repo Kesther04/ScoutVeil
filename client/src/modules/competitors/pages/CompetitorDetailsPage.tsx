@@ -3,8 +3,13 @@ import { Radar } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import EmptyState from "../../../shared/components/EmptyState";
 import Loader from "../../../shared/components/Loader";
-import { NarrativeSummary, ThreatScoreBreakdown } from "../../ai-interpretation";
+import {
+  ActionRecommendationCard,
+  NarrativeSummary,
+  ThreatScoreBreakdown,
+} from "../../ai-interpretation";
 import { useNarratives } from "../../ai-interpretation/hooks/useNarratives";
+import { useRecommendations } from "../../ai-interpretation/hooks/useRecommendations";
 import { useThreatScore } from "../../ai-interpretation/hooks/useThreatScore";
 import ChangeHistoryTimeline from "../../signal-monitor/components/ChangeHistoryTimeline";
 import { useChangeHistory } from "../../signal-monitor/hooks/useChangeHistory";
@@ -15,6 +20,7 @@ import { isScanning } from "../scanStatus";
 
 const POLL_MS = 5_000;
 const RECENT_COUNT = 30;
+const ACTION_COUNT = 3;
 
 export default function CompetitorDetailsPage(): ReactElement {
   const { competitorId = "" } = useParams<{ competitorId: string }>();
@@ -24,6 +30,11 @@ export default function CompetitorDetailsPage(): ReactElement {
   const history = useChangeHistory({ competitorId, limit: RECENT_COUNT });
   const { refetch: refetchHistory } = history;
   const { threatScore } = useThreatScore(competitorId);
+  const { recommendations, setDone } = useRecommendations({
+    competitorId,
+    status: "open",
+    limit: ACTION_COUNT,
+  });
   const { narratives } = useNarratives(competitorId);
 
   // While a scan is on its way, keep checking so its result appears by itself.
@@ -78,6 +89,21 @@ export default function CompetitorDetailsPage(): ReactElement {
         <div className="mb-8">
           <NarrativeSummary stories={narratives} />
         </div>
+      )}
+      {recommendations.length > 0 && (
+        <section className="mb-8">
+          <h3 className="text-sm font-medium text-[#E4E2ED] mb-4">What you could do</h3>
+          <ul className="rounded-xl border border-white/10 bg-white/2 divide-y divide-white/5">
+            {recommendations.map((recommendation) => (
+              <ActionRecommendationCard
+                key={recommendation.id}
+                recommendation={recommendation}
+                onSetDone={setDone}
+                hideCompetitor
+              />
+            ))}
+          </ul>
+        </section>
       )}
       <div className="flex items-baseline justify-between gap-3 mb-4">
         <h3 className="text-sm font-medium text-[#E4E2ED]">Change history</h3>

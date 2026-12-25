@@ -19,6 +19,8 @@ import Modal from "../shared/components/Modal";
 import CompetitorForm from "../modules/competitors/components/CompetitorForm";
 import { CompetitorsProvider } from "../modules/competitors";
 import { useCompetitors } from "../modules/competitors/hooks/useCompetitors";
+import { AlertsProvider, RealTimeAlertToast } from "../modules/ai-interpretation";
+import { useRealTimeAlerts } from "../modules/ai-interpretation/hooks/useRealTimeAlerts";
 import { useAuth } from "../modules/auth";
 import type { User } from "../modules/auth/types";
 
@@ -260,6 +262,7 @@ function Topbar({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { title, subtitle } = usePageHeading();
+  const { unread } = useRealTimeAlerts();
 
   return (
     <header className="sticky top-0 z-30 h-18 flex items-center gap-4 lg:gap-6 border-b border-white/5 bg-[#0B0D14]/90 backdrop-blur-md px-4 lg:px-6">
@@ -278,13 +281,18 @@ function Topbar({
       </div>
 
       <div className="ml-auto flex items-center gap-3">
-        <button
-          aria-label="Notifications"
+        <Link
+          to="/app/alerts"
+          aria-label={unread > 0 ? `Alerts, ${unread} unread` : "Alerts"}
           className="relative w-9 h-9 rounded-lg border border-white/10 bg-white/2 hover:bg-white/5 transition-colors flex items-center justify-center"
         >
           <Bell className="w-4 h-4 text-[#94A3B8]" strokeWidth={1.75} />
-          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#E8A64A]" />
-        </button>
+          {unread > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 min-w-4.5 h-4.5 px-1 rounded-full bg-[#E8A64A] text-[#0B0D14] text-[10px] font-medium tabular-nums flex items-center justify-center">
+              {unread > 99 ? "99+" : unread}
+            </span>
+          )}
+        </Link>
 
         {/* Hamburger: comes right after the notification icon, mobile only */}
         <button
@@ -347,7 +355,9 @@ function Topbar({
 export default function DashboardShell(): ReactElement {
   return (
     <CompetitorsProvider>
-      <Shell />
+      <AlertsProvider>
+        <Shell />
+      </AlertsProvider>
     </CompetitorsProvider>
   );
 }
@@ -379,6 +389,7 @@ function Shell(): ReactElement {
         <Topbar user={user} logout={logout} onMenuClick={() => setMobileSidebarOpen(true)} />
         <main className="flex-1 px-6 py-8">
           <Outlet />
+          <RealTimeAlertToast />
           <Modal
             isOpen={isModalOpen}
             onClose={() => setIsModalOpen(false)}

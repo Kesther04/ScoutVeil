@@ -1,26 +1,7 @@
 import { useId, useState, type ReactElement } from "react";
-import { ChevronRight, ExternalLink } from "lucide-react";
-import { formatDate } from "../../../shared/utils/formatDate";
+import { ChevronRight } from "lucide-react";
 import type { CitedSignal } from "../types";
-
-function Origin({ signal }: { signal: CitedSignal }): ReactElement {
-  return (
-    <span className="text-xs text-[#94A3B8] whitespace-nowrap">
-      {formatDate(signal.detectedAt)}
-      {signal.sourceUrl && (
-        <a
-          href={signal.sourceUrl}
-          target="_blank"
-          rel="noreferrer"
-          aria-label="Open source"
-          className="inline-block align-middle ml-1.5 hover:text-[#E4E2ED]"
-        >
-          <ExternalLink className="w-3 h-3" />
-        </a>
-      )}
-    </span>
-  );
-}
+import SignalOrigin from "./SignalOrigin";
 
 /** What a statement rests on, one click away. When `text` is the signal's own
  *  wording there's nothing to unfold, only where it came from. */
@@ -34,7 +15,8 @@ export default function CitedSignals({
   const [isOpen, setIsOpen] = useState(false);
   const id = useId();
   if (signals.length === 0) return null;
-  if (signals.length === 1 && signals[0].summary === text) return <Origin signal={signals[0]} />;
+  if (signals.length === 1 && signals[0].summary === text)
+    return <SignalOrigin signal={signals[0]} />;
 
   return (
     <div className="mt-1">
@@ -54,7 +36,7 @@ export default function CitedSignals({
             <li key={signal.id} className="text-xs text-[#CBD5E1] leading-relaxed break-words">
               {signal.summary}
               <span className="text-[#94A3B8]"> · </span>
-              <Origin signal={signal} />
+              <SignalOrigin signal={signal} />
             </li>
           ))}
         </ul>

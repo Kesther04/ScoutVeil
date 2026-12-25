@@ -73,3 +73,34 @@ export type DigestIssue = {
   next: string | null;
   digests: Digest[];
 };
+
+export type Recommendation = {
+  id: string;
+  competitorId: string;
+  competitorName: string;
+  title: string;
+  detail: string;
+  actioned: boolean;
+  createdAt: string;
+  signal: CitedSignal;
+};
+export type RecommendationPage = { items: Recommendation[]; total: number };
+
+export type Alert = {
+  id: string;
+  competitorId: string;
+  competitorName: string;
+  read: boolean;
+  createdAt: string;
+  signal: CitedSignal;
+  recommendation: Pick<Recommendation, "id" | "title" | "detail" | "actioned"> | null;
+};
+export type AlertPage = { items: Alert[]; total: number; unread: number };
+
+export type AlertPreferences = {
+  email: boolean;
+  inApp: boolean;
+  weeklyDigest: boolean;
+  /** Kinds of changes to be alerted to. */
+  categories: ThreatCategory[];
+};

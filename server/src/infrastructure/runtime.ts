@@ -2,6 +2,7 @@ import type { Worker } from "bullmq";
 import { initScheduler } from "../config/scheduler";
 import { prisma } from "../shared/database";
 import { logger } from "../shared/utils/logger";
+import { startAlertWorker } from "./jobs/alert.job";
 import { startThreatScoreWorker } from "./jobs/threat-score.job";
 import { startDigestWorker } from "./jobs/weekly-digest.job";
 import { closeQueues } from "./queues/connection";
@@ -14,6 +15,7 @@ export function startBackgroundWork(): Worker[] {
     ...startScanWorkers(),
     startThreatScoreWorker(),
     startDigestWorker(),
+    startAlertWorker(),
     initScheduler(),
   ];
   logger.info(`Workers started: ${workers.map((worker) => worker.name).join(", ")}`);

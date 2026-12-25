@@ -73,9 +73,13 @@ export const digestRepository = {
     return digest?.periodEnd ?? null;
   },
 
+  /** Everyone who didn't turn the weekly email off. */
   listReaders(organizationId: string) {
     return prisma.user.findMany({
-      where: { organizationId },
+      where: {
+        organizationId,
+        OR: [{ alertPreference: null }, { alertPreference: { weeklyDigest: true } }],
+      },
       select: { id: true, email: true },
     });
   },

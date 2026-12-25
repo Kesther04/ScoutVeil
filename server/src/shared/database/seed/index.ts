@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "..";
 import { env } from "../../../config/env";
+import { alertService } from "../../../modules/ai-interpretation/alerts/alert.service";
 import {
   digestService,
   lastWeek,
@@ -44,6 +45,8 @@ export async function seedDemoOrganization(): Promise<void> {
           passwordHash,
           fullName: "Demo Founder",
           companyName: "ScoutVeil Demo",
+          // Nobody reads mail at the demo address
+          alertPreference: { create: { email: false, weeklyDigest: false } },
         },
       },
     },
@@ -308,6 +311,14 @@ async function seedCompetitor(seed: SeedCompetitor): Promise<number> {
       { useAi: false }
     );
   }
+  await alertService.handleFindings(competitorId, { useAi: false });
+  // As if people had been told when it happened, and read what's older
+  await prisma.$executeRaw`
+    UPDATE recommendations r SET "createdAt" = s."detectedAt", actioned = s."detectedAt" < ${daysAgo(10)}
+    FROM signals s WHERE s.id = r."signalId" AND r."competitorId" = ${competitorId}`;
+  await prisma.$executeRaw`
+    UPDATE alerts a SET "createdAt" = s."detectedAt", read = s."detectedAt" < ${daysAgo(5)}
+    FROM signals s WHERE s.id = a."signalId" AND a."competitorId" = ${competitorId}`;
   // The real scorer, as it would have run every few days
   for (let days = 42; days >= 0; days -= 3) {
     await threatScoreService.recalculate(competitorId, daysAgo(days));

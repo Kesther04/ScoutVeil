@@ -7,12 +7,12 @@ import Fallback from "./FallBack";
 import DashboardShell from "./DashboardShell";
 import { DashboardPage } from "../modules/dashboard";
 import { CompetitorsPage, CompetitorDetailsPage } from "../modules/competitors";
-import { DigestPage } from "../modules/ai-interpretation";
+import { AlertsPage, DigestPage } from "../modules/ai-interpretation";
 import { OsintPage } from "../modules/osint";
 import { SignalMonitorPage, ChangeHistoryPage } from "../modules/signal-monitor";
 
 const comingSoonPaths = ["/terms", "/privacy"];
-const comingSoonAppPaths = ["/app/settings", "/app/billing", "/app/alerts"];
+const comingSoonAppPaths = ["/app/settings", "/app/billing"];
 
 export const router = createBrowserRouter([
   {
@@ -72,6 +72,14 @@ export const router = createBrowserRouter([
                 path: "/app/digest",
                 element: <DigestPage />,
                 handle: { title: "AI Digest", subtitle: "Each week, explained in plain language" },
+              },
+              {
+                path: "/app/alerts",
+                element: <AlertsPage />,
+                handle: {
+                  title: "Alerts",
+                  subtitle: "Important changes and what to do about them",
+                },
               },
             ],
           },

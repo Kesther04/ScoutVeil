@@ -105,11 +105,12 @@ model User {
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
 
-  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  alerts         Alert[]
-  competitors    Competitor[]
-  refreshTokens  RefreshToken[]
-  passwordResets PasswordReset[]
+  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  alerts          Alert[]
+  alertPreference AlertPreference?
+  competitors     Competitor[]
+  refreshTokens   RefreshToken[]
+  passwordResets  PasswordReset[]
 
   @@index([organizationId])
   @@map("users")
@@ -387,6 +388,9 @@ model Signal {
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
+  recommendation Recommendation?
+  alerts         Alert[]
+
   @@unique([competitorId, dedupeKey])
   @@index([organizationId, detectedAt])
   @@index([competitorId, detectedAt])
@@ -399,17 +403,17 @@ model Signal {
 // ──────────────────────────────
 
 model Subdomain {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   competitorId   String
   organizationId String
   hostname       String
-  firstSeenAt    DateTime @default(now())
+  firstSeenAt    DateTime  @default(now())
   /// The last scan that found a certificate for it.
-  lastSeenAt     DateTime @default(now())
+  lastSeenAt     DateTime  @default(now())
   /// Whether it still has a certificate that hasn't expired.
-  active         Boolean  @default(true)
+  active         Boolean   @default(true)
   /// Already there when tracking began, so never reported as new.
-  isBaseline     Boolean  @default(false)
+  isBaseline     Boolean   @default(false)
   /// Start of the oldest and end of the newest certificate seen for it.
   firstCertAt    DateTime?
   certExpiresAt  DateTime?
@@ -426,7 +430,7 @@ model Subdomain {
 // ──────────────────────────────
 
 model DnsRecord {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   competitorId   String
   organizationId String
   recordType     String // "A" | "MX" | "NS" | "TXT" etc
@@ -496,10 +500,10 @@ model WhoisRecord {
 // ──────────────────────────────
 
 model WaybackSnapshot {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   competitorId   String
   organizationId String
-  pageType       String   @default("homepage") // "homepage" | "pricing"
+  pageType       String    @default("homepage") // "homepage" | "pricing"
   snapshotUrl    String
   capturedAt     DateTime
   /// Null until its contents were read. The archive may list a capture but
@@ -508,8 +512,8 @@ model WaybackSnapshot {
   /// Null as well when the capture held no readable text.
   rawContent     String?   @db.Text
   structure      Json?
-  diffSummary    String?  @db.Text
-  scannedAt      DateTime @default(now())
+  diffSummary    String?   @db.Text
+  scannedAt      DateTime  @default(now())
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
@@ -550,10 +554,10 @@ model SslCertificate {
 // ──────────────────────────────
 
 model Digest {
-  id             String   @id @default(cuid())
+  id             String      @id @default(cuid())
   competitorId   String
   organizationId String
-  summary        String   @db.Text
+  summary        String      @db.Text
   /// Headline, claims, reasoning, actions and stories, each with its signals
   content        Json
   /// What the model answered before it was checked. Null when no model wrote it
@@ -566,7 +570,7 @@ model Digest {
   periodStart    DateTime
   periodEnd      DateTime
   emailedAt      DateTime?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime    @default(now())
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
@@ -628,19 +632,23 @@ model Narrative {
 // AI Interpretation: Recommendations
 // ──────────────────────────────
 
+/// What to do about one important signal. Its row also marks that signal as
+/// handled, so nobody is alerted to it twice.
 model Recommendation {
   id             String   @id @default(cuid())
   competitorId   String
   organizationId String
+  signalId       String   @unique
   title          String
   detail         String   @db.Text
   actioned       Boolean  @default(false)
   createdAt      DateTime @default(now())
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  signal     Signal     @relation(fields: [signalId], references: [id], onDelete: Cascade)
 
   @@index([competitorId])
-  @@index([organizationId])
+  @@index([organizationId, actioned, createdAt])
   @@map("recommendations")
 }
 
@@ -648,11 +656,13 @@ model Recommendation {
 // AI Interpretation: Alerts
 // ──────────────────────────────
 
+/// One signal told to one person through one channel.
 model Alert {
   id             String       @id @default(cuid())
   competitorId   String
   organizationId String
   userId         String
+  signalId       String
   channel        AlertChannel
   title          String
   message        String       @db.Text
@@ -662,11 +672,28 @@ model Alert {
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  signal     Signal     @relation(fields: [signalId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, signalId, channel])
   @@index([competitorId])
-  @@index([userId])
+  @@index([userId, channel, createdAt])
   @@index([organizationId])
   @@map("alerts")
+}
+
+/// What may interrupt someone. No row means the defaults.
+model AlertPreference {
+  userId          String   @id
+  email           Boolean  @default(true)
+  inApp           Boolean  @default(true)
+  weeklyDigest    Boolean  @default(true)
+  /// Kept as what's off, so a kind added later starts out on
+  mutedCategories String[]
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("alert_preferences")
 }
 
 // ──────────────────────────────

@@ -1,10 +1,7 @@
-import { checkClaim, resolveRefs, type EvidenceItem } from "../evidence";
+import { checkClaim, checkFiller, resolveRefs, type EvidenceItem } from "../evidence";
 import type { ComputedScore } from "../threat-score/threatscore.types";
 import { LIMITS, type DigestAnswer } from "./digest.prompt";
 import type { DigestContent } from "./digest.types";
-
-const FILLER =
-  /\b(?:our|we|monitor (?:closely|the situation)|stay (?:alert|vigilant|tuned)|keep an eye|game[- ]chang\w+|remains to be seen|in today's|fast-paced)\b/i;
 
 /** Everything wrong with an answer. The shape was already enforced by its
  *  schema; this is about whether it can be believed, and is worth reading. */
@@ -41,10 +38,9 @@ export function checkDigest(
   if (actions.length > LIMITS.actions) problems.push(`Give at most ${LIMITS.actions} actions.`);
 
   const texts = [headline, reasoning.text, ...summary.map(({ text }) => text)];
-  const filler = [...texts, ...actions.flatMap(({ title, detail }) => [title, detail])]
-    .map((text) => FILLER.exec(text)?.[0])
-    .find(Boolean);
-  if (filler) problems.push(`Don't write "${filler}". Say something concrete, to "you".`);
+  problems.push(
+    ...checkFiller([...texts, ...actions.flatMap(({ title, detail }) => [title, detail])])
+  );
   return [...new Set(problems)];
 }
 

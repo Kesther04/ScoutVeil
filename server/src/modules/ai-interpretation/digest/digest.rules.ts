@@ -1,35 +1,11 @@
 import type { Signal } from "@prisma/client";
 import { weighSignal, type ThreatCategory } from "../../../shared/constants/signalTypes";
+import { defaultActionFor } from "../default-actions";
 import { importance, toCited } from "../evidence";
 import type { ComputedScore } from "../threat-score/threatscore.types";
 import type { DigestAction, DigestContent } from "./digest.types";
 
 const MAX_ITEMS = 4;
-
-/** What's usually worth doing about each kind of change. */
-const ACTIONS: Partial<Record<ThreatCategory, { title: string; detail: string }>> = {
-  pricing: {
-    title: "Compare your pricing page with theirs",
-    detail:
-      "Check how your plans hold up next to the change, and brief whoever talks to prospects.",
-  },
-  messaging: {
-    title: "Check your own positioning against theirs",
-    detail: "Read their new wording next to your homepage and decide where you want to differ.",
-  },
-  company: {
-    title: "Prepare an answer to their news",
-    detail: "Customers and prospects may bring it up, so agree on what you'll say.",
-  },
-  customers: {
-    title: "Read their recent reviews",
-    detail: "See what customers complain about or praise, and whether you have an answer to it.",
-  },
-  hiring: {
-    title: "Look at what the new roles are for",
-    detail: "Job descriptions often name the product or market a team is being built for.",
-  },
-};
 
 /** A digest without a language model: the signals in their own words. Also
  *  used for weeks when nothing happened, where there's nothing to write. */
@@ -62,11 +38,9 @@ export function writeDigestByRules(
   const actions = new Map<ThreatCategory, DigestAction>();
   for (const signal of ranked.filter(({ severity }) => severity !== "LOW")) {
     const { category } = weighSignal(signal);
-    const action = ACTIONS[category];
-    if (!action) continue;
     const known = actions.get(category);
     if (known) known.signals.push(toCited(signal));
-    else actions.set(category, { ...action, signals: [toCited(signal)] });
+    else actions.set(category, { ...defaultActionFor(signal), signals: [toCited(signal)] });
   }
   const rest = ranked.length - MAX_ITEMS;
   return {
