@@ -1,43 +1,45 @@
-// src/modules/signal-monitor/components/website/PricingPageSnapshot.tsx
 import type { ReactElement } from "react";
-import { ImageOff, ExternalLink } from "lucide-react";
+import { formatDate } from "../../../../shared/utils/formatDate";
+import type { PageSnapshot, PricingPlan } from "../../types";
 
 type PricingPageSnapshotProps = {
   label: string;
-  snapshotUrl?: string | null;
+  snapshot: PageSnapshot;
+  /** Plans on the other side of the change, to mark what differs. */
+  comparedTo: PricingPlan[];
+  tone: "before" | "after";
 };
 
-/** Thumbnail preview of a captured page snapshot (before or after a
- *  change). Used inside the diff viewer for both homepage and pricing
- *  page snapshots. */
+/** The plans and prices read from a pricing page at one point in time. */
 export default function PricingPageSnapshot({
   label,
-  snapshotUrl,
+  snapshot,
+  comparedTo,
+  tone,
 }: PricingPageSnapshotProps): ReactElement {
+  const highlight = tone === "after" ? "text-[#4ADE9E]" : "text-[#E85A4A]";
+  const isSame = (plan: PricingPlan) =>
+    comparedTo.some(({ name, price }) => name === plan.name && price === plan.price);
+
   return (
-    <div className="flex-1 min-w-0">
-      <p className="text-[10px] font-mono text-[#94A3B8] uppercase tracking-widest mb-2">{label}</p>
-      {snapshotUrl ? (
-        <a
-          href={snapshotUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="group relative block rounded-lg border border-white/10 overflow-hidden aspect-video bg-black/30"
-        >
-          <img
-            src={snapshotUrl}
-            alt={`${label} snapshot`}
-            className="w-full h-full object-cover object-top opacity-90 group-hover:opacity-100 transition-opacity"
-          />
-          <span className="absolute top-2 right-2 w-6 h-6 rounded-md bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-            <ExternalLink className="w-3 h-3 text-white" />
-          </span>
-        </a>
+    <div className="flex-1 min-w-0 rounded-xl border border-white/10 bg-black/20 p-4">
+      <div className="flex items-baseline justify-between gap-3 mb-3">
+        <p className="text-xs font-medium text-[#E4E2ED]">{label}</p>
+        <p className="text-xs text-[#94A3B8]">{formatDate(snapshot.capturedAt)}</p>
+      </div>
+      {snapshot.plans.length === 0 ? (
+        <p className="text-xs text-[#94A3B8]">No plans could be read from the page.</p>
       ) : (
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-white/10 aspect-video bg-black/20 text-[#565A72]">
-          <ImageOff className="w-4 h-4" />
-          <span className="text-xs">No snapshot</span>
-        </div>
+        <dl className="flex flex-col gap-2">
+          {snapshot.plans.map((plan) => (
+            <div key={plan.name} className="flex items-baseline justify-between gap-3 text-sm">
+              <dt className="text-[#94A3B8] truncate">{plan.name}</dt>
+              <dd className={`font-mono shrink-0 ${isSame(plan) ? "text-[#E4E2ED]" : highlight}`}>
+                {plan.price}
+              </dd>
+            </div>
+          ))}
+        </dl>
       )}
     </div>
   );

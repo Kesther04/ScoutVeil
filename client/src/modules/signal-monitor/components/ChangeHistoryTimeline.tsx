@@ -30,7 +30,7 @@ export default function ChangeHistoryTimeline({
       <EmptyState
         icon={Radar}
         title="No changes detected yet"
-        description="Once a tracked homepage or pricing page changes, it'll show up here with a full diff."
+        description="When a tracked page changes, it shows up here with what was added and removed."
       />
     );
   }

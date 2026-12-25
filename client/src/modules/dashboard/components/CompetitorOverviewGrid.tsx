@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
 import { Globe, Plus } from "lucide-react";
 import Badge from "../../../shared/components/Badge";
+import { PAGE_LABELS } from "../../signal-monitor/labels";
 import { formatRelativeDate } from "../../../shared/utils/formatDate";
 import type { DashboardCompetitorRow } from "../types";
 
@@ -35,9 +36,7 @@ export default function CompetitorOverviewGrid({
             <div>
               <div className="flex items-center gap-2 mb-1.5">
                 {c.lastChangePageType && (
-                  <Badge tone="amber">
-                    {c.lastChangePageType === "pricing" ? "Pricing" : "Homepage"}
-                  </Badge>
+                  <Badge tone="amber">{PAGE_LABELS[c.lastChangePageType]}</Badge>
                 )}
                 <span className="text-xs text-[#565A72] font-mono">
                   {formatRelativeDate(c.lastChangeAt)}

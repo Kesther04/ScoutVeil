@@ -1,4 +1,4 @@
-// src/modules/dashboard/types.ts
+import type { WebsitePageType } from "../signal-monitor/types";
 
 export type DashboardCompetitorRow = {
   id: string;
@@ -6,7 +6,7 @@ export type DashboardCompetitorRow = {
   name?: string | null;
   lastChangeAt?: string | null;
   lastChangeSummary?: string | null;
-  lastChangePageType?: "homepage" | "pricing" | null;
+  lastChangePageType?: WebsitePageType | null;
 };
 
 export type DashboardSummary = {

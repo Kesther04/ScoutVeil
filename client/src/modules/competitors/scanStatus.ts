@@ -1,7 +1,7 @@
 import { formatRelativeDate } from "../../shared/utils/formatDate";
 import type { Competitor, PageScanOutcome } from "./types";
 
-const PAGE_LABELS = { homepage: "Homepage", pricing: "Pricing page" } as const;
+const PAGE_LABELS = { homepage: "Homepage", pricing: "Pricing page", blog: "Blog" } as const;
 
 /** Only outcomes the user should know about. */
 const PROBLEMS: Partial<Record<PageScanOutcome, string>> = {
@@ -34,6 +34,8 @@ export function describeLastScan(competitor: Competitor): string {
 export function listScanProblems(competitor: Competitor): string[] {
   if (!competitor.lastScan || isScanning(competitor)) return [];
   return competitor.lastScan.pages.flatMap(({ pageType, outcome }) => {
+    // Plenty of sites simply have no blog
+    if (pageType === "blog" && outcome === "not_found") return [];
     const problem = PROBLEMS[outcome];
     return problem ? [`${PAGE_LABELS[pageType]} ${problem}.`] : [];
   });

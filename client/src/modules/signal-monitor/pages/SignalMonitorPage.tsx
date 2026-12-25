@@ -1,29 +1,41 @@
-// src/modules/signal-monitor/pages/SignalMonitorPage.tsx
 import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
-import { useWebsiteChanges } from "../hooks/useWebsiteChanges";
-import ChangeHistoryTimeline from "../components/ChangeHistoryTimeline";
+import Tabs from "../../../shared/components/Tabs";
+import { useQueryParams } from "../../../shared/hooks/useQueryParams";
+import CompetitorFilter from "../components/CompetitorFilter";
+import WebsiteTab from "../components/website/WebsiteTab";
+
+const TABS = [{ id: "website", label: "Website", Panel: WebsiteTab }] as const;
 
 export default function SignalMonitorPage(): ReactElement {
-  const { changes, isLoading, error } = useWebsiteChanges();
+  const { params, setParams } = useQueryParams();
+  const competitorId = params.get("competitorId") ?? "";
+  const { id, Panel } = TABS.find((tab) => tab.id === params.get("tab")) ?? TABS[0];
 
   return (
     <div className="max-w-4xl">
-      <div className="flex items-center justify-between mb-6">
-        <p className="text-sm text-[#94A3B8]">
-          {isLoading
-            ? "Checking for changes…"
-            : `${changes.length} change${changes.length === 1 ? "" : "s"} detected`}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <CompetitorFilter
+          value={competitorId}
+          onChange={(value) => setParams({ competitorId: value })}
+        />
         <Link
-          to="/app/signals/history"
-          className="text-xs text-[#94A3B8] hover:text-[#E4E2ED] transition-colors"
+          to={`/app/signals/history${competitorId ? `?competitorId=${competitorId}` : ""}`}
+          className="text-sm text-[#94A3B8] hover:text-[#E4E2ED] transition-colors"
         >
-          View full history →
+          View full history
         </Link>
       </div>
 
-      <ChangeHistoryTimeline changes={changes} isLoading={isLoading} error={error} />
+      <Tabs
+        label="Signal type"
+        tabs={[...TABS]}
+        active={id}
+        onChange={(tab) => setParams({ tab })}
+      />
+      <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`} className="pt-6">
+        <Panel competitorId={competitorId} />
+      </div>
     </div>
   );
 }

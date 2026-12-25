@@ -46,7 +46,7 @@ export default function CompetitorsPage(): ReactElement {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title="Add a competitor"
-        subtitle="We'll start checking their homepage and pricing page daily."
+        subtitle="We'll check their homepage, pricing page and blog every day."
       >
         <CompetitorForm
           onSubmit={async (payload) => {

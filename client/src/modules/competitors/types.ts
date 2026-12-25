@@ -1,3 +1,5 @@
+import type { WebsitePageType } from "../signal-monitor/types";
+
 export type CompetitorStatus = "active" | "paused";
 
 export type PageScanOutcome =
@@ -17,7 +19,7 @@ export type PageScanOutcome =
 export type LastScan = {
   status: "queued" | "running" | "success" | "failed";
   at: string;
-  pages: { pageType: "homepage" | "pricing"; outcome: PageScanOutcome }[];
+  pages: { pageType: WebsitePageType; outcome: PageScanOutcome }[];
 };
 
 export type Competitor = {
@@ -28,7 +30,7 @@ export type Competitor = {
   addedAt: string;
   lastChangeAt: string | null;
   lastChangeSummary: string | null;
-  lastChangePageType: "homepage" | "pricing" | null;
+  lastChangePageType: WebsitePageType | null;
   /** Null until the first scan is queued. */
   lastScan: LastScan | null;
 };
