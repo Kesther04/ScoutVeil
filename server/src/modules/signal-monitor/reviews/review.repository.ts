@@ -147,20 +147,4 @@ export const reviewRepository = {
       },
     });
   },
-
-  /** What the newest finished scan of each competitor said about each site. */
-  async latestStatuses(competitorIds: string[]): Promise<Map<string, Record<string, unknown>>> {
-    const runs = await prisma.scanRun.findMany({
-      where: { competitorId: { in: competitorIds }, jobName: "review-scan", status: "SUCCESS" },
-      orderBy: { startedAt: "desc" },
-      distinct: ["competitorId"],
-      select: { competitorId: true, details: true },
-    });
-    return new Map(
-      runs.map(({ competitorId, details }) => [
-        competitorId!,
-        (details as { sources?: Record<string, unknown> } | null)?.sources ?? {},
-      ])
-    );
-  },
 };

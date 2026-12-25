@@ -17,6 +17,8 @@ const DETECTED_TYPES = [
   "website",
   "job_posting",
   "review",
+  "social",
+  "company",
   "subdomain",
   "ssl",
   "dns",

@@ -315,15 +315,19 @@ model SocialPost {
   id             String    @id @default(cuid())
   competitorId   String
   organizationId String
-  platform       String // "linkedin" | "x"
+  platform       String // "bluesky" | "x"
+  externalId     String
+  url            String
   content        String    @db.Text
-  narrativeShift String?   @db.Text
+  likes          Int?
+  reposts        Int?
   postedAt       DateTime?
   scannedAt      DateTime  @default(now())
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
-  @@index([competitorId, platform])
+  @@unique([competitorId, platform, externalId])
+  @@index([competitorId, postedAt])
   @@index([organizationId])
   @@map("social_posts")
 }
@@ -337,15 +341,20 @@ model CompanySignal {
   competitorId   String
   organizationId String
   type           String // "funding" | "press" | "exec_change"
+  /// Hash of the address, or of the title for the same story elsewhere
+  externalId     String
+  source         String // "newsroom" | "blog" | "gdelt"
   title          String
-  detail         String?   @db.Text
-  sourceUrl      String?
+  /// Who published it: "techcrunch.com"
+  publisher      String?
+  sourceUrl      String
   occurredAt     DateTime?
   scannedAt      DateTime  @default(now())
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
-  @@index([competitorId, type])
+  @@unique([competitorId, externalId])
+  @@index([competitorId, type, occurredAt])
   @@index([organizationId])
   @@map("company_signals")
 }

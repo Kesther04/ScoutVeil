@@ -128,6 +128,71 @@ export type ReviewSummary = {
   sources: { source: ReviewSource; status: ReviewSourceStatus; url: string | null }[];
 };
 
+export type SocialPlatform = "linkedin" | "x" | "bluesky";
+
+export type SocialPost = {
+  id: string;
+  competitorId: string;
+  competitorName: string;
+  platform: SocialPlatform;
+  url: string;
+  content: string;
+  likes: number | null;
+  reposts: number | null;
+  postedAt: string | null;
+};
+
+export type SocialPostPage = { items: SocialPost[]; total: number };
+
+export type NarrativeShift = {
+  id: string;
+  competitorId: string;
+  competitorName: string;
+  theme: string;
+  summary: string;
+  /** From the language model, when there is one. */
+  explanation: string | null;
+  /** Share of messages about the theme, 0 to 1. */
+  before: number;
+  after: number;
+  examples: { text: string; url: string | null }[];
+  detectedAt: string;
+};
+
+export type SocialAccount = {
+  competitorId: string;
+  competitorName: string;
+  platform: SocialPlatform;
+  status: "waiting" | "read" | "no_profile" | "needs_key" | "not_allowed" | "failed";
+  url: string | null;
+  postsThisMonth: number;
+};
+
+export type SocialSummary = { shifts: NarrativeShift[]; accounts: SocialAccount[] };
+
+export type CompanyNewsType = "funding" | "exec_change" | "press";
+
+export type CompanyNews = {
+  id: string;
+  competitorId: string;
+  competitorName: string;
+  type: CompanyNewsType;
+  title: string;
+  url: string;
+  publisher: string | null;
+  /** Their own site, or news sites found through GDELT. */
+  source: "newsroom" | "blog" | "gdelt";
+  occurredAt: string | null;
+};
+
+export type CompanyNewsPage = { items: CompanyNews[]; total: number };
+
+export type CompanySummary = {
+  funding: CompanyNews[];
+  execChanges: CompanyNews[];
+  shareOfVoice: { competitorId: string; competitorName: string; mentions: number }[];
+};
+
 export type SignalType =
   | "website"
   | "job_posting"

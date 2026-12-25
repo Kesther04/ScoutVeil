@@ -1,5 +1,6 @@
 import { signalConfig } from "../../../config/signals";
 import { signalDetected } from "../../../infrastructure/events/signal.events";
+import { latestSourceStatuses } from "../../../infrastructure/jobs/scan-history";
 import type { Profiles } from "../../../shared/utils/profiles";
 import type { RecordSignalInput } from "../change-log/changelog.types";
 import type { ScanTarget } from "../website/website.types";
@@ -81,7 +82,10 @@ export const reviewService = {
 
   async getSummaries(organizationId: string, competitorId?: string): Promise<ReviewSummaryDTO[]> {
     const competitors = await reviewRepository.listForSummary(organizationId, competitorId);
-    const statuses = await reviewRepository.latestStatuses(competitors.map(({ id }) => id));
+    const statuses = await latestSourceStatuses(
+      competitors.map(({ id }) => id),
+      "review-scan"
+    );
     return competitors.map(({ id, name, domain, profiles, reviews }) => {
       const { recent, usual } = compareSentiment(reviews);
       const ratings = reviews.flatMap(({ rating }) => (rating === null ? [] : [rating]));

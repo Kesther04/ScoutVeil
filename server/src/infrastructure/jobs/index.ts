@@ -1,9 +1,11 @@
 import type { Prisma } from "@prisma/client";
 import type { ScanTarget } from "../../modules/signal-monitor/website/website.types";
 import type { ScanType } from "../../shared/constants/scanIntervals";
+import { runCompanyScan } from "./company-scan.job";
 import { runDnsScan } from "./dns-scan.job";
 import { runJobPostingScan } from "./job-posting-scan.job";
 import { runReviewScan } from "./review-scan.job";
+import { runSocialScan } from "./social-scan.job";
 import { runSslScan } from "./ssl-scan.job";
 import { runSubdomainScan } from "./subdomain-scan.job";
 import { runTechStackScan } from "./techstack-scan.job";
@@ -19,6 +21,8 @@ export const scanProcessors: Partial<Record<ScanType, ScanProcessor>> = {
   "website-scan": runWebsiteScan,
   "job-posting-scan": runJobPostingScan,
   "review-scan": runReviewScan,
+  "social-scan": runSocialScan,
+  "company-scan": runCompanyScan,
   "subdomain-scan": runSubdomainScan,
   "ssl-scan": runSslScan,
   "dns-scan": runDnsScan,

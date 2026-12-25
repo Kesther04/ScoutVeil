@@ -209,7 +209,7 @@ async function seedCompetitor(seed: SeedCompetitor): Promise<number> {
         finishedAt: daysAgo(1),
         details: {
           outcome: "read",
-          sources: Object.fromEntries(Object.keys(seed.profiles).map((site) => [site, "read"])),
+          sources: { g2: "read", capterra: seed.profiles.capterra ? "read" : "no_profile" },
         },
       },
     });
@@ -224,6 +224,72 @@ async function seedCompetitor(seed: SeedCompetitor): Promise<number> {
       sourceUrl: seed.profiles.g2 ?? null,
       sourceTable: "reviews",
       detectedAt: daysAgo(shift.daysAgo),
+    });
+  }
+
+  for (const [index, { daysAgo: days, ...post }] of seed.posts.entries()) {
+    await prisma.socialPost.create({
+      data: {
+        ...owner,
+        ...post,
+        externalId: `seed${index}`,
+        url: `${seed.profiles.bluesky}/post/seed${index}`,
+        reposts: Math.round(post.likes / 6),
+        postedAt: daysAgo(days),
+      },
+    });
+  }
+  if (seed.posts.length > 0) {
+    await prisma.scanRun.create({
+      data: {
+        ...owner,
+        jobName: "social-scan",
+        status: "SUCCESS",
+        startedAt: daysAgo(1),
+        finishedAt: daysAgo(1),
+        details: { outcome: "read", sources: { bluesky: "read" } },
+      },
+    });
+  }
+  for (const { daysAgo: days, examples, ...shift } of seed.narrativeShifts) {
+    signals.push({
+      ...owner,
+      signalType: "SOCIAL",
+      severity: "HIGH",
+      summary: `Messaging has shifted towards ${shift.theme}: ${Math.round(shift.after * 100)}% of what they say in public, up from ${Math.round(shift.before * 100)}%`,
+      evidence: {
+        event: "narrative_shift",
+        ...shift,
+        examples: examples.map((text) => ({ text, url: `https://${seed.domain}` })),
+      },
+      sourceUrl: `https://${seed.domain}`,
+      detectedAt: daysAgo(days),
+    });
+  }
+  for (const [index, { daysAgo: days, publisher = seed.domain, ...item }] of seed.news.entries()) {
+    const at = daysAgo(days);
+    const url = `https://${publisher}/news/${index + 1}`;
+    const row = await prisma.companySignal.create({
+      data: {
+        ...owner,
+        ...item,
+        publisher,
+        externalId: `seed${index}`,
+        sourceUrl: url,
+        occurredAt: at,
+      },
+    });
+    if (item.type === "press") continue;
+    signals.push({
+      ...owner,
+      signalType: "COMPANY",
+      severity: item.type === "funding" ? "HIGH" : "MEDIUM",
+      summary: `${item.type === "funding" ? "Funding or deal" : "Leadership change"}: ${item.title}`,
+      evidence: { event: item.type, title: item.title, source: publisher },
+      sourceUrl: url,
+      sourceTable: "company_signals",
+      sourceRef: row.id,
+      detectedAt: at,
     });
   }
 

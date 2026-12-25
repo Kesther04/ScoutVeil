@@ -29,6 +29,44 @@ export async function hasBaseline(
   return run !== null;
 }
 
+/** Like hasBaseline, for scans that read several sources and report on each
+ *  under details.sources. */
+export async function hasReadSource(
+  competitorId: string,
+  jobName: ScanType,
+  source: string
+): Promise<boolean> {
+  const run = await prisma.scanRun.findFirst({
+    where: {
+      competitorId,
+      jobName,
+      status: "SUCCESS",
+      details: { path: ["sources", source], equals: "read" },
+    },
+    select: { id: true },
+  });
+  return run !== null;
+}
+
+/** What each competitor's newest successful scan said about its sources. */
+export async function latestSourceStatuses(
+  competitorIds: string[],
+  jobName: ScanType
+): Promise<Map<string, Record<string, string>>> {
+  const runs = await prisma.scanRun.findMany({
+    where: { competitorId: { in: competitorIds }, jobName, status: "SUCCESS" },
+    orderBy: { startedAt: "desc" },
+    distinct: ["competitorId"],
+    select: { competitorId: true, details: true },
+  });
+  return new Map(
+    runs.map(({ competitorId, details }) => [
+      competitorId!,
+      (details as { sources?: Record<string, string> } | null)?.sources ?? {},
+    ])
+  );
+}
+
 /** The details of the newest successful scan that read this source. */
 export async function lastReport(
   competitorId: string,

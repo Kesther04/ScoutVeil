@@ -3,14 +3,18 @@ import { Link } from "react-router-dom";
 import Tabs from "../../../shared/components/Tabs";
 import { useQueryParams } from "../../../shared/hooks/useQueryParams";
 import CompetitorFilter from "../components/CompetitorFilter";
+import CompanyTab from "../components/company/CompanyTab";
 import JobsTab from "../components/jobs/JobsTab";
 import ReviewsTab from "../components/reviews/ReviewsTab";
+import SocialTab from "../components/social/SocialTab";
 import WebsiteTab from "../components/website/WebsiteTab";
 
 const TABS = [
   { id: "website", label: "Website", Panel: WebsiteTab },
   { id: "jobs", label: "Hiring", Panel: JobsTab },
   { id: "reviews", label: "Reviews", Panel: ReviewsTab },
+  { id: "social", label: "Social", Panel: SocialTab },
+  { id: "company", label: "Company", Panel: CompanyTab },
 ] as const;
 
 export default function SignalMonitorPage(): ReactElement {

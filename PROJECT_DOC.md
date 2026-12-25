@@ -69,10 +69,10 @@ FRONTEND STRUCTURE
     │   │   │   │   └── ReviewSourceBadge.tsx      # G2 / Capterra / Trustpilot
     │   │   │   ├── social/
     │   │   │   │   ├── SocialSignalFeed.tsx       # LinkedIn/X activity
-    │   │   │   │   ├── ShareOfVoiceChart.tsx
     │   │   │   │   └── NarrativeShiftAlert.tsx
     │   │   │   ├── company/
-    │   │   │   │   ├── FundingUpdateCard.tsx      # Crunchbase updates
+    │   │   │   │   ├── ShareOfVoiceChart.tsx
+    │   │   │   │   ├── FundingUpdateCard.tsx      # funding, acquisitions
     │   │   │   │   ├── ExecutiveChangeCard.tsx    # hires/departures
     │   │   │   │   └── PressMentionList.tsx
     │   │   │   └── ChangeHistoryTimeline.tsx      # full timestamped evidence log
@@ -236,7 +236,7 @@ BACKEND STRUCTURE
     │   │   ├── social/
     │   │   │   ├── social.controller.ts
     │   │   │   ├── social.service.ts
-    │   │   │   ├── social.scraper.ts                 # LinkedIn/X activity
+    │   │   │   ├── social.scraper.ts                 # Bluesky and X activity
     │   │   │   ├── social.narrative.ts                # narrative-shift detection
     │   │   │   ├── social.routes.ts
     │   │   │   ├── social.repository.ts
@@ -245,8 +245,8 @@ BACKEND STRUCTURE
     │   │   ├── company/
     │   │   │   ├── company.controller.ts
     │   │   │   ├── company.service.ts
-    │   │   │   ├── company.crunchbase.ts              # funding/exec signals
-    │   │   │   ├── company.press.ts                   # press release tracking
+    │   │   │   ├── company.classifier.ts              # funding, leadership or press
+    │   │   │   ├── company.press.ts                   # newsrooms and news coverage
     │   │   │   ├── company.routes.ts
     │   │   │   ├── company.repository.ts
     │   │   │   └── company.types.ts

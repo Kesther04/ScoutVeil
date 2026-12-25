@@ -111,6 +111,14 @@ can be corrected under **Public pages** on the competitor's page.
 Reviews are scored by the language model, or by keywords without a `GROQ_API_KEY`.
 Who wrote a review is never stored.
 
+### Social posts and company news
+
+| What | Source |
+| --- | --- |
+| Posts | Bluesky's public API. X with an `X_BEARER_TOKEN` (X charges per post). LinkedIn forbids reading by software, so its pages are only linked |
+| Change of direction | Themes in their posts, blog titles and homepage headlines: the last 30 days against the 90 before |
+| Funding, leadership, press | Their own newsroom and blog, and news sites through [GDELT](https://www.gdeltproject.org/), which often refuses requests; the next daily scan covers the same month |
+
 ## Built By
 
 Kesther Ogbu — Full-Stack Developer & B2B SaaS Builder  

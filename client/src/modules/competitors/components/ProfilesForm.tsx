@@ -7,6 +7,9 @@ import type { Profiles, ProfileSite, UpdateCompetitorPayload } from "../types";
 const SITES: { site: ProfileSite; label: string; placeholder: string }[] = [
   { site: "g2", label: "G2", placeholder: "g2.com/products/name" },
   { site: "capterra", label: "Capterra", placeholder: "capterra.com/p/12345/Name" },
+  { site: "linkedin", label: "LinkedIn", placeholder: "linkedin.com/company/name" },
+  { site: "x", label: "X", placeholder: "x.com/name" },
+  { site: "bluesky", label: "Bluesky", placeholder: "bsky.app/profile/name.com" },
 ];
 
 type ProfilesFormProps = {

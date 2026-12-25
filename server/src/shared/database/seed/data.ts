@@ -36,6 +36,22 @@ export interface SeedCompetitor {
   archive: { daysAgo: number; plans: PricingPlan[]; changeSummary?: string }[];
   profiles: Profiles;
   reviews: { daysAgo: number; source: string; rating: number; title: string; content: string }[];
+  posts: { daysAgo: number; platform: "x" | "bluesky"; content: string; likes: number }[];
+  narrativeShifts: {
+    daysAgo: number;
+    theme: string;
+    before: number;
+    after: number;
+    explanation: string;
+    examples: string[];
+  }[];
+  news: {
+    daysAgo: number;
+    type: "funding" | "exec_change" | "press";
+    source: "newsroom" | "gdelt";
+    publisher?: string;
+    title: string;
+  }[];
   reviewShifts: { daysAgo: number; event: "drop" | "rise"; summary: string; themes: string[] }[];
   threatScores: {
     daysAgo: number;
@@ -184,6 +200,9 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
     profiles: {
       g2: "https://www.g2.com/products/rivalco-example/reviews",
       capterra: "https://www.capterra.com/p/100001/rivalco-example/reviews/",
+      linkedin: "https://www.linkedin.com/company/rivalco-example",
+      x: "https://x.com/rivalco_example",
+      bluesky: "https://bsky.app/profile/rivalco.example",
     },
     reviews: [
       {
@@ -284,6 +303,89 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
         themes: ["Pricing", "Support"],
       },
     ],
+    posts: [
+      {
+        daysAgo: 1,
+        platform: "bluesky",
+        content:
+          "Enterprise is here. SSO, audit logs and a dedicated manager for every large team.",
+        likes: 48,
+      },
+      {
+        daysAgo: 5,
+        platform: "bluesky",
+        content:
+          "How a global bank rolled out Rivalco to 4,000 people, with security reviewing every step.",
+        likes: 31,
+      },
+      {
+        daysAgo: 10,
+        platform: "bluesky",
+        content: "What enterprise buyers ask us most: compliance, access control and support.",
+        likes: 22,
+      },
+      {
+        daysAgo: 40,
+        platform: "bluesky",
+        content: "Five dashboards every startup founder should have on day one.",
+        likes: 19,
+      },
+      {
+        daysAgo: 52,
+        platform: "bluesky",
+        content: "Small team, big numbers: meet three founders who run on Rivalco.",
+        likes: 25,
+      },
+    ],
+    narrativeShifts: [
+      {
+        daysAgo: 2,
+        theme: "enterprise",
+        before: 0,
+        after: 0.83,
+        explanation:
+          "Recent posts and the homepage speak to large organizations, where earlier ones spoke to startup founders.",
+        examples: [
+          "The analytics platform enterprises trust",
+          "Enterprise is here. SSO, audit logs and a dedicated manager for every large team.",
+        ],
+      },
+    ],
+    news: [
+      {
+        daysAgo: 7,
+        type: "funding",
+        source: "newsroom",
+        title: "Rivalco raises $40M Series B to bring analytics to the enterprise",
+      },
+      {
+        daysAgo: 6,
+        type: "press",
+        source: "gdelt",
+        publisher: "technews.example",
+        title: "Rivalco's bet on enterprise analytics, explained",
+      },
+      {
+        daysAgo: 14,
+        type: "exec_change",
+        source: "newsroom",
+        title: "Rivalco appoints Dana Reyes as Chief Revenue Officer",
+      },
+      {
+        daysAgo: 21,
+        type: "press",
+        source: "gdelt",
+        publisher: "saasdaily.example",
+        title: "Why Rivalco customers are talking about the new pricing",
+      },
+      {
+        daysAgo: 25,
+        type: "press",
+        source: "gdelt",
+        publisher: "datawire.example",
+        title: "Rivalco and four other analytics tools compared",
+      },
+    ],
     threatScores: [
       {
         daysAgo: 28,
@@ -352,7 +454,10 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
       { daysAgo: 9, name: "Branch", category: "Mobile" },
     ],
     archive: [],
-    profiles: { g2: "https://www.g2.com/products/beaconly-example/reviews" },
+    profiles: {
+      g2: "https://www.g2.com/products/beaconly-example/reviews",
+      bluesky: "https://bsky.app/profile/beaconly.example",
+    },
     reviews: [
       {
         daysAgo: 4,
@@ -384,6 +489,30 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
       },
     ],
     reviewShifts: [],
+    posts: [
+      {
+        daysAgo: 8,
+        platform: "bluesky",
+        content: "Beaconly Mobile is out on iOS today. Your numbers, in your pocket.",
+        likes: 87,
+      },
+      {
+        daysAgo: 29,
+        platform: "bluesky",
+        content: "Our private beta is full! Thank you to everyone testing the mobile app.",
+        likes: 40,
+      },
+    ],
+    narrativeShifts: [],
+    news: [
+      {
+        daysAgo: 9,
+        type: "press",
+        source: "gdelt",
+        publisher: "appnews.example",
+        title: "Beaconly launches its first iOS app",
+      },
+    ],
     threatScores: [
       {
         daysAgo: 1,
@@ -425,6 +554,9 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
     profiles: {},
     reviews: [],
     reviewShifts: [],
+    posts: [],
+    narrativeShifts: [],
+    news: [],
     threatScores: [
       {
         daysAgo: 1,

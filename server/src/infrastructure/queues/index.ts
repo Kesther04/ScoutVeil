@@ -14,6 +14,7 @@ export const scanQueues: Record<ScanType, () => Queue<ScanJobData>> = {
   "job-posting-scan": getJobScanQueue,
   "review-scan": getReviewScanQueue,
   "social-scan": getSocialScanQueue,
+  "company-scan": getSocialScanQueue,
   "subdomain-scan": getOsintScanQueue,
   "dns-scan": getOsintScanQueue,
   "ssl-scan": getOsintScanQueue,

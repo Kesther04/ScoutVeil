@@ -8,6 +8,7 @@ export const SCAN_INTERVALS_MS = {
   "job-posting-scan": 24 * HOUR_MS,
   "review-scan": 72 * HOUR_MS,
   "social-scan": 12 * HOUR_MS,
+  "company-scan": 24 * HOUR_MS,
   "subdomain-scan": 24 * HOUR_MS,
   "dns-scan": 12 * HOUR_MS,
   "ssl-scan": 72 * HOUR_MS,

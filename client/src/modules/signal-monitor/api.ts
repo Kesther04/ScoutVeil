@@ -1,5 +1,7 @@
 import { apiClient } from "../../services/client";
 import type {
+  CompanyNewsPage,
+  CompanySummary,
   DepartmentMix,
   HistoryPage,
   JobFilters,
@@ -7,6 +9,8 @@ import type {
   ListWebsiteChangesParams,
   ReviewPage,
   ReviewSummary,
+  SocialPostPage,
+  SocialSummary,
   WebsiteChange,
 } from "./types";
 
@@ -45,6 +49,35 @@ export const signalMonitorApi = {
     offset: number;
   }): Promise<ReviewPage> => {
     const response = await apiClient.get("/signals/reviews", { params });
+    return response.data.data;
+  },
+
+  getSocialSummary: async (params: { competitorId?: string }): Promise<SocialSummary> => {
+    const response = await apiClient.get("/signals/social/summary", { params });
+    return response.data.data;
+  },
+
+  listSocialPosts: async (params: {
+    competitorId?: string;
+    limit: number;
+    offset: number;
+  }): Promise<SocialPostPage> => {
+    const response = await apiClient.get("/signals/social", { params });
+    return response.data.data;
+  },
+
+  getCompanySummary: async (params: { competitorId?: string }): Promise<CompanySummary> => {
+    const response = await apiClient.get("/signals/company/summary", { params });
+    return response.data.data;
+  },
+
+  listCompanyNews: async (params: {
+    competitorId?: string;
+    type?: string;
+    limit: number;
+    offset: number;
+  }): Promise<CompanyNewsPage> => {
+    const response = await apiClient.get("/signals/company", { params });
     return response.data.data;
   },
 

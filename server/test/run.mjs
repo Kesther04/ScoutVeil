@@ -35,6 +35,7 @@ const env = {
   GROQ_MODEL: "openai/gpt-oss-20b",
   BUILTWITH_API_KEY: "",
   TRUSTPILOT_API_KEY: "",
+  X_BEARER_TOKEN: "",
   SCRAPER_PROXIES: "",
   SCRAPER_ALLOW_PRIVATE_HOSTS: "false",
 };

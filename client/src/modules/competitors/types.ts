@@ -23,7 +23,7 @@ export type LastScan = {
 };
 
 /** Sites where a competitor can have its own page. */
-export type ProfileSite = "g2" | "capterra";
+export type ProfileSite = "g2" | "capterra" | "linkedin" | "x" | "bluesky";
 
 /** Missing: not found yet. Null: there isn't one. */
 export type Profiles = Partial<Record<ProfileSite, string | null>>;

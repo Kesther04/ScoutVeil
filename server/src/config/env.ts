@@ -38,6 +38,7 @@ const envSchema = z
     GROQ_MODEL: z.string().trim().min(1).default("openai/gpt-oss-20b"),
     BUILTWITH_API_KEY: optionalString,
     TRUSTPILOT_API_KEY: optionalString,
+    X_BEARER_TOKEN: optionalString,
 
     /** Run queue workers inside the API process. Set to false when a separate
      *  `npm run worker` process handles them. */

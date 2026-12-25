@@ -1,11 +1,14 @@
 import type { PageLink } from "../../infrastructure/scraper/page-fetcher";
 
 /** Sites where a competitor can have a page of its own. Mirrored by the client. */
-export const PROFILE_SITES = ["g2", "capterra"] as const;
+export const PROFILE_SITES = ["g2", "capterra", "linkedin", "x", "bluesky"] as const;
 export type ProfileSite = (typeof PROFILE_SITES)[number];
 
 /** Missing: not known yet. Null: the user said there isn't one. */
 export type Profiles = Partial<Record<ProfileSite, string | null>>;
+
+/** Addresses on X that look like an account but aren't. */
+const X_PAGES = /^(?:home|share|intent|search|explore|login|i|hashtag|settings)$/i;
 
 /** For each site: its hosts, and how to turn a path into the page's address. */
 const SITES: Record<ProfileSite, { host: RegExp; toUrl: (path: string) => string | null }> = {
@@ -21,6 +24,27 @@ const SITES: Record<ProfileSite, { host: RegExp; toUrl: (path: string) => string
     toUrl: (path) => {
       const [, id, name] = /^\/(?:p|software)\/(\d+)\/([\w-]+)/.exec(path) ?? [];
       return id ? `https://www.capterra.com/p/${id}/${name}/reviews/` : null;
+    },
+  },
+  linkedin: {
+    host: /^(?:[a-z]{2,3}\.)?linkedin\.com$/,
+    toUrl: (path) => {
+      const name = /^\/company\/([\w%.-]+)/.exec(path)?.[1];
+      return name ? `https://www.linkedin.com/company/${name}` : null;
+    },
+  },
+  x: {
+    host: /^(?:www\.|mobile\.)?(?:x|twitter)\.com$/,
+    toUrl: (path) => {
+      const name = /^\/@?(\w{1,15})\/?$/.exec(path)?.[1];
+      return name && !X_PAGES.test(name) ? `https://x.com/${name}` : null;
+    },
+  },
+  bluesky: {
+    host: /^bsky\.app$/,
+    toUrl: (path) => {
+      const name = /^\/profile\/([\w.:-]+)/.exec(path)?.[1];
+      return name ? `https://bsky.app/profile/${name}` : null;
     },
   },
 };

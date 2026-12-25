@@ -17,6 +17,7 @@ export function registerEventSubscribers(): void {
   // What the scans of those pages were waiting for.
   profilesChanged.on(async (competitor) => {
     await enqueueScan({ ...competitor, scanType: "review-scan", urgent: true });
+    await enqueueScan({ ...competitor, scanType: "social-scan", urgent: true });
   });
 
   signalDetected.on((signal) => {
