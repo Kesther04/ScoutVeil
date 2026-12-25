@@ -22,7 +22,7 @@ export default function CompetitorOverviewGrid({
   // The biggest threat first, those without a score last
   const ranked = [...competitors].sort((a, b) => (b.threat?.score ?? -1) - (a.threat?.score ?? -1));
   return (
-    <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2">
       {ranked.map((c) => (
         <Link
           key={c.id}

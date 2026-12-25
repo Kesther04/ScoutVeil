@@ -84,6 +84,7 @@ export const signalMonitorApi = {
   listHistory: async (params: {
     competitorId?: string;
     type?: string;
+    q?: string;
     /** ISO times. `from` is included, `to` isn't. */
     from?: string;
     to?: string;

@@ -17,7 +17,7 @@ async function get<T>(path: string, params?: Record<string, unknown>): Promise<T
 }
 
 export const osintApi = {
-  listSubdomains: (params: OsintListParams & { onlyNew: boolean }) =>
+  listSubdomains: (params: OsintListParams & { onlyNew: boolean; q: string }) =>
     get<OsintPageOf<Subdomain> & { newCount: number }>("subdomains", params),
   listDnsRecords: (params: OsintListParams) => get<OsintPageOf<DnsRecord>>("dns", params),
   listCertificates: (params: OsintListParams & { includeExpired: boolean }) =>

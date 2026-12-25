@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import Button from "../../../shared/components/Button";
 import DateField from "../../../shared/components/DateField";
 import Pagination from "../../../shared/components/Pagination";
+import SearchField from "../../../shared/components/SearchField";
 import Select from "../../../shared/components/Select";
 import { useQueryParams } from "../../../shared/hooks/useQueryParams";
 import { startOfDay } from "../../../shared/utils/formatDate";
@@ -35,17 +36,25 @@ export default function ChangeHistoryPage(): ReactElement {
   const { params, setParams } = useQueryParams();
   const competitorId = params.get("competitorId") ?? "";
   const type = TYPE_OPTIONS.find(({ value }) => value === params.get("type"))?.value ?? "";
+  const q = params.get("q") ?? "";
   const from = readDay(params.get("from"));
   const to = readDay(params.get("to"));
   const page = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
 
-  const history = useChangeHistory({ competitorId, type, from, to, page, limit: PER_PAGE });
-  const isFiltered = Boolean(competitorId || type || from || to);
+  const history = useChangeHistory({ competitorId, type, q, from, to, page, limit: PER_PAGE });
+  const isFiltered = Boolean(competitorId || type || q || from || to);
   const setFilter = (updates: Record<string, string>) => setParams({ ...updates, page: "" });
 
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2 mb-4">
+        <SearchField
+          label="Search changes"
+          placeholder="Search changes"
+          value={q}
+          onChange={(value) => setFilter({ q: value })}
+          className="w-full sm:w-56"
+        />
         <CompetitorFilter
           value={competitorId}
           onChange={(value) => setFilter({ competitorId: value })}
@@ -73,7 +82,7 @@ export default function ChangeHistoryPage(): ReactElement {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setFilter({ competitorId: "", type: "", from: "", to: "" })}
+            onClick={() => setFilter({ competitorId: "", type: "", q: "", from: "", to: "" })}
           >
             Clear filters
           </Button>

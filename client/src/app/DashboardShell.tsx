@@ -23,6 +23,7 @@ import { useCompetitors } from "../modules/competitors/hooks/useCompetitors";
 import { AlertsProvider, RealTimeAlertToast } from "../modules/ai-interpretation";
 import { useRealTimeAlerts } from "../modules/ai-interpretation/hooks/useRealTimeAlerts";
 import { useAuth } from "../modules/auth";
+import { GlobalSearch } from "../modules/search";
 import type { User } from "../modules/auth/types";
 
 /* ------------------------------------------------------------------ */
@@ -262,26 +263,43 @@ function Topbar({
   onMenuClick: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const { title, subtitle } = usePageHeading();
   const { unread } = useRealTimeAlerts();
 
   return (
-    <header className="sticky top-0 z-30 h-18 flex items-center gap-4 lg:gap-6 border-b border-white/5 bg-[#0B0D14]/90 backdrop-blur-md px-4 lg:px-6">
+    <header className="sticky top-0 z-30 h-18 flex md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)_minmax(0,1fr)] items-center gap-4 lg:gap-6 border-b border-white/5 bg-[#0B0D14]/90 backdrop-blur-md px-4 lg:px-6">
       <div className="min-w-0">
         <h1 className="text-lg font-medium text-[#E4E2ED] truncate">{title}</h1>
         {subtitle && <p className="text-xs text-[#94A3B8] truncate">{subtitle}</p>}
       </div>
 
-      <div className="flex-1 max-w-md relative hidden md:block">
-        <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          placeholder="Search competitors, signals, domains"
-          className="w-full bg-white/4 border border-white/10 rounded-lg pl-9 pr-3 py-2 text-sm text-[#E4E2ED] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#E8A64A]/40"
-        />
+      <div className="hidden md:block">
+        <GlobalSearch hasShortcut />
       </div>
 
-      <div className="ml-auto flex items-center gap-3">
+      {/* Phones: the search takes over the bar while it's open */}
+      {searchOpen && (
+        <div className="md:hidden absolute inset-0 z-10 flex items-center gap-2 bg-[#0B0D14] px-4">
+          <GlobalSearch autoFocus onDone={() => setSearchOpen(false)} />
+          <button
+            aria-label="Close search"
+            onClick={() => setSearchOpen(false)}
+            className="w-9 h-9 shrink-0 rounded-lg hover:bg-white/5 transition-colors flex items-center justify-center"
+          >
+            <X className="w-4 h-4 text-[#94A3B8]" strokeWidth={1.75} />
+          </button>
+        </div>
+      )}
+
+      <div className="ml-auto flex items-center gap-2 sm:gap-3">
+        <button
+          aria-label="Search"
+          onClick={() => setSearchOpen(true)}
+          className="md:hidden w-9 h-9 shrink-0 rounded-lg border border-white/10 bg-white/2 hover:bg-white/5 transition-colors flex items-center justify-center"
+        >
+          <Search className="w-4 h-4 text-[#94A3B8]" strokeWidth={1.75} />
+        </button>
         <Link
           to="/app/alerts"
           aria-label={unread > 0 ? `Alerts, ${unread} unread` : "Alerts"}
@@ -388,7 +406,7 @@ function Shell(): ReactElement {
       />
       <div className="flex-1 min-w-0 flex flex-col">
         <Topbar user={user} logout={logout} onMenuClick={() => setMobileSidebarOpen(true)} />
-        <main className="flex-1 w-full max-w-[120rem] mx-auto px-4 lg:px-6 py-8">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 lg:px-6 py-8">
           <Outlet
             context={{ openAddCompetitor: () => setIsModalOpen(true) } satisfies ShellContext}
           />

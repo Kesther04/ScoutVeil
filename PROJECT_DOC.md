@@ -138,6 +138,15 @@ FRONTEND STRUCTURE
     │   │   ├── types.ts
     │   │   └── index.ts
     │   │
+    │   ├── search/                               # Search box in the top bar
+    │   │   ├── components/
+    │   │   │   └── GlobalSearch.tsx
+    │   │   ├── hooks/
+    │   │   │   └── useSearch.ts
+    │   │   ├── types.ts
+    │   │   ├── api.ts
+    │   │   └── index.ts
+    │   │
     │   ├── dashboard/                            # Top-level overview
     │   │   ├── components/
     │   │   │   ├── CompetitorOverviewGrid.tsx
@@ -369,6 +378,14 @@ BACKEND STRUCTURE
     │   │   │   ├── alert.repository.ts
     │   │   │   └── alert.types.ts
     │   │   │
+    │   │   └── index.ts
+    │   │
+    │   ├── search/                                         # One search over competitors, changes, subdomains
+    │   │   ├── search.controller.ts
+    │   │   ├── search.service.ts
+    │   │   ├── search.repository.ts
+    │   │   ├── search.routes.ts
+    │   │   ├── search.types.ts
     │   │   └── index.ts
     │   │
     │   ├── users/                                          # Auth + Accounts

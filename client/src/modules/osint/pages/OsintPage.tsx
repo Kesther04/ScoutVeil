@@ -35,7 +35,7 @@ export default function OsintPage(): ReactElement {
         label="Kind of record"
         tabs={[...TABS]}
         active={id}
-        onChange={(tab) => setParams({ tab, show: "", page: "" })}
+        onChange={(tab) => setParams({ tab, show: "", q: "", page: "" })}
       />
       <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`} className="pt-6">
         <Panel competitorId={competitorId} />

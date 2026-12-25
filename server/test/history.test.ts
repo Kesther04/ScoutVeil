@@ -80,6 +80,13 @@ test("filters by competitor, type and dates, alone and together", async () => {
   assert.equal((await getHistory("?type=&from=&competitorId=")).total, 4);
 });
 
+test("finds words in the summary or the competitor's name", async () => {
+  assert.deepEqual((await getHistory("?q=PRI")).summaries, ["price"]);
+  // Every word has to match, in either place
+  assert.deepEqual((await getHistory("?q=rival%20price")).summaries, ["price"]);
+  assert.equal((await getHistory("?q=other%20price")).total, 0);
+});
+
 test("pages never repeat or skip an entry", async () => {
   const pages = await Promise.all(
     [0, 1, 2, 3].map((offset) => getHistory(`?limit=1&offset=${offset}`))

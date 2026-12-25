@@ -1,5 +1,6 @@
 import type { Prisma, Signal, Subdomain } from "@prisma/client";
 import { prisma } from "../../../shared/database";
+import { searchWords } from "../../../shared/utils/textSearch";
 import { changelogRepository } from "../../signal-monitor/change-log/changelog.repository";
 import type { RecordSignalInput } from "../../signal-monitor/change-log/changelog.types";
 import type { ScanTarget } from "../../signal-monitor/website/website.types";
@@ -16,6 +17,8 @@ export type SubdomainWithCompetitor = Prisma.SubdomainGetPayload<{
 export type SubdomainFilter = {
   organizationId: string;
   competitorId?: string | undefined;
+  /** Words to find in the hostname. */
+  q?: string | undefined;
   onlyNew?: boolean | undefined;
 };
 
@@ -74,11 +77,18 @@ export const subdomainRepository = {
   },
 
   async list(
-    { organizationId, competitorId, onlyNew }: SubdomainFilter,
+    { organizationId, competitorId, q = "", onlyNew }: SubdomainFilter,
     isNewSince: Date,
     page: { limit: number; offset: number }
   ): Promise<{ items: SubdomainWithCompetitor[]; total: number; newCount: number }> {
-    const scope = { organizationId, ...(competitorId ? { competitorId } : {}) };
+    const words = searchWords(q);
+    const scope: Prisma.SubdomainWhereInput = {
+      organizationId,
+      ...(competitorId ? { competitorId } : {}),
+      ...(words.length > 0
+        ? { AND: words.map((word) => ({ hostname: { contains: word, mode: "insensitive" } })) }
+        : {}),
+    };
     const where = { ...scope, ...(onlyNew ? newSince(isNewSince) : {}) };
     const [items, total, newCount] = await Promise.all([
       prisma.subdomain.findMany({

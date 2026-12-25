@@ -37,7 +37,7 @@ export default function ReviewsTab({ competitorId }: { competitorId: string }): 
   const sorted = [...summaries].sort((a, b) => b.total - a.total);
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 2xl:grid-cols-2 items-start">
+      <div className="flex flex-col gap-4">
         {sorted.map((summary) => (
           <ReviewSentimentCard key={summary.competitorId} summary={summary} />
         ))}

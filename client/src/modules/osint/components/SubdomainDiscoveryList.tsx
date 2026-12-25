@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { Network } from "lucide-react";
 import Badge from "../../../shared/components/Badge";
+import SearchField from "../../../shared/components/SearchField";
 import Select from "../../../shared/components/Select";
 import { useQueryParams } from "../../../shared/hooks/useQueryParams";
 import { formatRelativeDate } from "../../../shared/utils/formatDate";
@@ -16,11 +17,19 @@ export default function SubdomainDiscoveryList({
 }): ReactElement {
   const { params, setParams } = useQueryParams();
   const onlyNew = params.get("show") === "new";
-  const list = useSubdomains(competitorId, onlyNew);
+  const q = params.get("q") ?? "";
+  const list = useSubdomains(competitorId, onlyNew, q);
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-3 mb-3">
+        <SearchField
+          label="Search subdomains"
+          placeholder="Search subdomains"
+          value={q}
+          onChange={(value) => setParams({ q: value, page: "" })}
+          className="w-full sm:w-64"
+        />
         <Select
           label="Show"
           value={onlyNew ? "new" : ""}
@@ -39,11 +48,15 @@ export default function SubdomainDiscoveryList({
       <OsintListState
         list={list}
         icon={Network}
-        emptyTitle={onlyNew ? "No new subdomains" : "No subdomains yet"}
+        emptyTitle={
+          q ? "No subdomain matches" : onlyNew ? "No new subdomains" : "No subdomains yet"
+        }
         emptyDescription={
-          onlyNew
-            ? "Certificate logs are read every day. New names appear here for two weeks."
-            : "Every certificate a competitor gets is published in public logs. The names in them appear here after the first scan."
+          q
+            ? `None of the names found so far contain “${q}”.`
+            : onlyNew
+              ? "Certificate logs are read every day. New names appear here for two weeks."
+              : "Every certificate a competitor gets is published in public logs. The names in them appear here after the first scan."
         }
       >
         <ul className="rounded-xl border border-white/10 bg-white/2 divide-y divide-white/5">

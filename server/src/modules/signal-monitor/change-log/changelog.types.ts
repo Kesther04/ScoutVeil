@@ -27,6 +27,8 @@ export interface HistoryFilter {
   organizationId: string;
   competitorId?: string | undefined;
   signalType?: SignalType | undefined;
+  /** Words to find in the summary or the competitor's name. */
+  q?: string | undefined;
   /** Inclusive. */
   from?: Date | undefined;
   /** Exclusive. */

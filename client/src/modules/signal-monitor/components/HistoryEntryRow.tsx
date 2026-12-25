@@ -1,6 +1,6 @@
 import { useCallback, useId, useState } from "react";
 import type { ReactElement } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Archive,
   Briefcase,
@@ -62,13 +62,18 @@ export default function HistoryEntryRow({
 }: HistoryEntryRowProps): ReactElement {
   const [isExpanded, setIsExpanded] = useState(false);
   const detailsId = useId();
+  // Opened from the search box
+  const isTarget = useLocation().hash === `#${entry.id}`;
   const Icon = ICONS[entry.type];
   const isImportant = entry.severity === "high" || entry.severity === "critical";
   // Only website changes keep more than their summary says
   const canExpand = entry.type === "website";
 
   return (
-    <li className="px-4 sm:px-5 py-3.5">
+    <li
+      id={entry.id}
+      className={`px-4 sm:px-5 py-3.5 ${isTarget ? "bg-[#E8A64A]/8 first:rounded-t-xl last:rounded-b-xl" : ""}`}
+    >
       <div className="flex items-start gap-3.5">
         <Icon
           aria-hidden

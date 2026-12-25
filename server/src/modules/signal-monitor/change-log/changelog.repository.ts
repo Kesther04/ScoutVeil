@@ -1,5 +1,6 @@
 import type { Prisma, Signal } from "@prisma/client";
 import { prisma, type DbClient } from "../../../shared/database";
+import { searchWords } from "../../../shared/utils/textSearch";
 import type { HistoryFilter, RecordSignalInput } from "./changelog.types";
 
 const withCompetitor = { competitor: { select: { name: true } } } satisfies Prisma.SignalInclude;
@@ -53,11 +54,20 @@ export const changelogRepository = {
 };
 
 function toWhere(filter: HistoryFilter): Prisma.SignalWhereInput {
-  const { organizationId, competitorId, signalType, from, to } = filter;
+  const { organizationId, competitorId, signalType, q = "", from, to } = filter;
+  const words = searchWords(q);
   return {
     organizationId,
     ...(competitorId ? { competitorId } : {}),
     ...(signalType ? { signalType } : {}),
+    ...(words.length > 0
+      ? {
+          AND: words.map((word) => {
+            const contains = { contains: word, mode: "insensitive" } as const;
+            return { OR: [{ summary: contains }, { competitor: { name: contains } }] };
+          }),
+        }
+      : {}),
     ...(from || to
       ? { detectedAt: { ...(from ? { gte: from } : {}), ...(to ? { lt: to } : {}) } }
       : {}),

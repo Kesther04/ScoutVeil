@@ -15,6 +15,7 @@ import { competitorRouter, dashboardRoutes } from "./modules/competitors";
 import { errorMiddleware } from "./shared/middlewares/error.middleware";
 import { osintRoutes } from "./modules/osint";
 import { orgRoutes } from "./modules/organizations";
+import { searchRoutes } from "./modules/search";
 import { AppError } from "./shared/utils/appError";
 import {
   companyRoutes,
@@ -81,6 +82,7 @@ app.use("/ai/narratives", narrativeRoutes);
 app.use("/ai/recommendations", recommendationRoutes);
 app.use("/ai/alerts", alertRoutes);
 app.use("/osint", osintRoutes);
+app.use("/search", searchRoutes);
 
 app.use(errorMiddleware);
 

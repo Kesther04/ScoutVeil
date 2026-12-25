@@ -227,6 +227,8 @@ export type HistoryFilters = {
   /** Empty for all. */
   competitorId?: string;
   type?: string;
+  /** Words in the summary or the competitor's name. */
+  q?: string;
   /** Local calendar days, "2026-03-01". Both are included. */
   from?: string;
   to?: string;

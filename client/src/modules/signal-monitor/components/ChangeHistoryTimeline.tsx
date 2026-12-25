@@ -33,7 +33,7 @@ export default function ChangeHistoryTimeline({
       <EmptyState
         icon={Radar}
         title="Nothing matches these filters"
-        description="Try another type or a wider range of dates."
+        description="Try other words, another type or a wider range of dates."
       />
     ) : (
       <EmptyState

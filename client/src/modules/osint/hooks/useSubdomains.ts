@@ -5,10 +5,10 @@ import { useOsintList } from "./useOsintList";
 
 type SubdomainPage = OsintPageOf<Subdomain> & { newCount: number };
 
-export function useSubdomains(competitorId: string, onlyNew: boolean) {
+export function useSubdomains(competitorId: string, onlyNew: boolean, q: string) {
   const fetchPage = useCallback(
-    (params: OsintListParams) => osintApi.listSubdomains({ ...params, onlyNew }),
-    [onlyNew]
+    (params: OsintListParams) => osintApi.listSubdomains({ ...params, onlyNew, q }),
+    [onlyNew, q]
   );
   const { data, ...list } = useOsintList<Subdomain, SubdomainPage>(fetchPage, {
     competitorId,
