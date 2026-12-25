@@ -476,3 +476,40 @@ BACKEND STRUCTURE
         ├── global.d.ts
         └── express.d.ts
 ```
+
+
+to start redis through docker: 
+- docker start scoutveil-redis
+- docker ps 
+
+
+SET UP LATER (keys go in server/.env, restart the server after adding one)
+
+1. Resend: password resets, alerts and weekly digests by email
+   Without it: emails are only logged, nobody receives them. Needed before real users sign up.
+- Create a separate API key for ScoutVeil in the Resend dashboard ("Sending access" only)
+- RESEND_API_KEY=re_...
+- EMAIL_FROM="ScoutVeil <onboarding@resend.dev>"
+- The SMTP_* lines in .env are not used by ScoutVeil
+- onboarding@resend.dev only delivers to the Resend account's own address. For real users,
+  verify a domain you own in Resend and send from it (scoutveil.vercel.app can't be used)
+
+2. X: competitors' posts
+   Without it: X is skipped. Bluesky works without a key.
+- Sign in at https://console.x.com, click New App, copy the Bearer Token (shown only once)
+- Buy a little credit, set a Spending limit (e.g. $5), leave auto-recharge off
+- X_BEARER_TOKEN=...
+- Cost (checked Dec 2026): $0.005 per post, $0.01 per account lookup. About $0.16 per
+  competitor for the first read, then only new posts
+- Each competitor needs its X address under "Public pages"
+- Prices: https://docs.x.com/x-api/getting-started/pricing
+
+3. Trustpilot: customer reviews
+   Without it: Trustpilot is skipped.
+- Needs the Data Solutions API. A normal Trustpilot business plan is a different product
+- Join the waitlist: https://developers.trustpilot.com/data-solutions-get-started
+- Ask for "latest reviews for a business" and the price (none is published)
+- TRUSTPILOT_API_KEY=...
+
+None of these three has been tried with a real key yet. After adding one, check the server
+log, and the Social or Reviews tab in Signal Monitor for X and Trustpilot.
