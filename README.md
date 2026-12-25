@@ -34,7 +34,7 @@ competitors. ScoutVeil closes that gap automatically.
 - Prisma ORM
 - Playwright (website scraping/diffing)
 - Redis + BullMQ (scan queues and scheduling)
-- Anthropic API (AI digest generation)
+- Groq API (AI features)
 
 ## Running It Locally
 

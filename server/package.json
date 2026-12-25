@@ -23,7 +23,6 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
     "@neondatabase/serverless": "^1.1.0",
     "@prisma/adapter-neon": "^7.9.0",
     "@prisma/adapter-pg": "^7.9.0",
@@ -37,6 +36,7 @@
     "express": "^5.2.1",
     "express-rate-limit": "^8.6.1",
     "google-auth-library": "^10.9.1",
+    "groq-sdk": "^1.6.0",
     "helmet": "^8.2.0",
     "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.3",

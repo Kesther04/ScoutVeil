@@ -33,8 +33,9 @@ const envSchema = z
     RESEND_API_KEY: optionalString,
     EMAIL_FROM: z.string().default("ScoutVeil <onboarding@resend.dev>"),
 
-    ANTHROPIC_API_KEY: optionalString,
-    AI_MODEL: z.string().default("claude-opus-5-6"),
+    GROQ_API_KEY: optionalString,
+    /** Must support strict structured outputs. */
+    GROQ_MODEL: z.string().trim().min(1).default("openai/gpt-oss-20b"),
     BUILTWITH_API_KEY: optionalString,
 
     /** Run queue workers inside the API process. Set to false when a separate

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
+import { aiConfig } from "../src/config/ai";
 import type { Department } from "../src/shared/constants/departments";
 import {
   classifyByKeywords,
@@ -146,4 +147,47 @@ test("enterprise roles are recognised", () => {
   assert.ok(isEnterpriseRole("Enterprise Account Executive"));
   assert.ok(isEnterpriseRole("Director, Strategic Accounts"));
   assert.ok(!isEnterpriseRole("Account Executive, SMB"));
+});
+
+test("the language model settles what's unclear, and its failures cost nothing", async () => {
+  const requests: Record<string, unknown>[] = [];
+  let reply: () => Response;
+  const fetchMock = mock.method(globalThis, "fetch", async (_url: unknown, init: RequestInit) => {
+    requests.push(JSON.parse(String(init.body)));
+    return reply();
+  });
+  const answerWith = (content: unknown, finish_reason = "stop") =>
+    Response.json({ choices: [{ finish_reason, message: { content: JSON.stringify(content) } }] });
+  aiConfig.enabled = true;
+  aiConfig.apiKey = "test";
+
+  try {
+    const jobs = ["Bar Raiser", "Software Engineer", "Country Launcher"].map((title) => ({
+      title,
+      team: null,
+    }));
+    // An index that was never asked about is ignored
+    reply = () =>
+      answerWith({
+        roles: [
+          { index: 0, department: "People" },
+          { index: 1, department: "Operations" },
+          { index: 9, department: "Legal" },
+        ],
+      });
+    assert.deepEqual(await classifyJobs(jobs), ["People", "Engineering", "Operations"]);
+    assert.equal(requests.length, 1);
+    assert.doesNotMatch(JSON.stringify(requests[0]?.messages), /Software Engineer/);
+
+    const unsorted = [null, "Engineering", null];
+    reply = () => answerWith({ roles: [{ index: 0, department: "Wizardry" }] });
+    assert.deepEqual(await classifyJobs(jobs), unsorted);
+    reply = () => answerWith({ roles: [] }, "length");
+    assert.deepEqual(await classifyJobs(jobs), unsorted);
+    reply = () => Response.json({ error: { message: "bad key" } }, { status: 401 });
+    assert.deepEqual(await classifyJobs(jobs), unsorted);
+  } finally {
+    aiConfig.enabled = false;
+    fetchMock.mock.restore();
+  }
 });

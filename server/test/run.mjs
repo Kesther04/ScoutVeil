@@ -31,7 +31,8 @@ const env = {
   // Set explicitly so nothing from a developer's .env leaks in.
   COOKIE_SECURE: "false",
   RESEND_API_KEY: "",
-  ANTHROPIC_API_KEY: "",
+  GROQ_API_KEY: "",
+  GROQ_MODEL: "openai/gpt-oss-20b",
   BUILTWITH_API_KEY: "",
   SCRAPER_PROXIES: "",
   SCRAPER_ALLOW_PRIVATE_HOSTS: "false",
