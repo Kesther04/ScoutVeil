@@ -48,6 +48,7 @@ FRONTEND STRUCTURE
     │   │   │   ├── CompetitorsPage.tsx
     │   │   │   └── CompetitorDetailsPage.tsx
     │   │   ├── hooks/
+    │   │   │   ├── useAddCompetitor.ts            # opens the shell's dialog
     │   │   │   └── useCompetitors.ts
     │   │   ├── api.ts
     │   │   ├── types.ts
@@ -141,6 +142,9 @@ FRONTEND STRUCTURE
     │   │   ├── components/
     │   │   │   ├── CompetitorOverviewGrid.tsx
     │   │   │   ├── TopThreatCard.tsx
+    │   │   │   ├── FirstRun.tsx                   # before the first competitor is added
+    │   │   │   ├── FirstChecks.tsx                # before the first change is found
+    │   │   │   ├── StatCard.tsx
     │   │   │   └── RecentActivityFeed.tsx
     │   │   ├── pages/
     │   │   │   └── DashboardPage.tsx

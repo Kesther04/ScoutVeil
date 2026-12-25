@@ -1,93 +1,136 @@
-// src/modules/dashboard/pages/DashboardPage.tsx
-import type { ReactElement } from "react";
-import { Radar, Users, Sparkles } from "lucide-react";
+import type { ReactElement, ReactNode } from "react";
+import { Activity, Bell, ListChecks, Users } from "lucide-react";
+import { Link } from "react-router-dom";
+import ErrorState from "../../../shared/components/ErrorState";
 import Loader from "../../../shared/components/Loader";
-import EmptyState from "../../../shared/components/EmptyState";
-import Button from "../../../shared/components/Button";
-import { useDashboardSummary } from "../hooks/useDashboardSummary";
+import { ActionRecommendationCard } from "../../ai-interpretation";
+import { useRealTimeAlerts } from "../../ai-interpretation/hooks/useRealTimeAlerts";
+import { useRecommendations } from "../../ai-interpretation/hooks/useRecommendations";
+import { useThreatScores } from "../../ai-interpretation/hooks/useThreatScore";
+import { useAuth } from "../../auth";
+import { useCompetitors } from "../../competitors/hooks/useCompetitors";
 import { useChangeHistory } from "../../signal-monitor/hooks/useChangeHistory";
 import CompetitorOverviewGrid from "../components/CompetitorOverviewGrid";
+import FirstChecks from "../components/FirstChecks";
+import FirstRun from "../components/FirstRun";
 import RecentActivityFeed from "../components/RecentActivityFeed";
+import StatCard from "../components/StatCard";
 import TopThreatCard from "../components/TopThreatCard";
-import { useThreatScores } from "../../ai-interpretation/hooks/useThreatScore";
-import { useNavigate } from "react-router-dom";
+import { useDashboardSummary } from "../hooks/useDashboardSummary";
 
-const RECENT_COUNT = 8;
+const RECENT_COUNT = 10;
+const ACTION_COUNT = 3;
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: typeof Users;
-  label: string;
-  value: string | number;
-}) {
+export default function DashboardPage(): ReactElement {
+  const { user } = useAuth();
+  const { summary, isLoading, error, refetch } = useDashboardSummary();
+  const { competitors, organization } = useCompetitors();
+  const history = useChangeHistory({ limit: RECENT_COUNT });
+  // The page is useful without these, so their errors stay quiet
+  const { threatScores } = useThreatScores();
+  const { unread } = useRealTimeAlerts();
+  const actions = useRecommendations({ status: "open", limit: ACTION_COUNT });
+  const topThreat = threatScores[0];
+
+  if (isLoading) return <Loader label="Loading dashboard" fullHeight />;
+  if (error || !summary) return <ErrorState message={error ?? ""} onRetry={refetch} />;
+  if (summary.totalCompetitors === 0) return <FirstRun name={user?.fullName.split(" ")[0]} />;
+
+  const hasNoChanges = !history.isLoading && !history.error && history.total === 0;
+  const limit = organization?.competitorLimit;
+
   return (
-    <div className="rounded-xl border border-white/10 bg-white/2 px-5 py-4 flex items-center gap-3.5">
-      <div className="w-9 h-9 rounded-lg bg-[#E8A64A]/10 flex items-center justify-center shrink-0">
-        <Icon className="w-4 h-4 text-[#E8A64A]" strokeWidth={1.75} />
+    <div className="flex flex-col gap-8">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <StatCard
+          icon={Users}
+          label={summary.totalCompetitors === 1 ? "Competitor tracked" : "Competitors tracked"}
+          value={summary.totalCompetitors}
+          to="/app/competitors"
+        />
+        <StatCard
+          icon={Activity}
+          label="Changes this week"
+          value={summary.changesThisWeek}
+          to="/app/signals/history"
+        />
+        <StatCard icon={Bell} label="Unread alerts" value={unread} to="/app/alerts" />
+        <StatCard
+          icon={ListChecks}
+          label="Still to do"
+          value={actions.total}
+          to="/app/alerts?tab=actions"
+        />
       </div>
-      <div>
-        <p className="text-lg font-mono font-medium text-[#E4E2ED] leading-none">{value}</p>
-        <p className="text-xs text-[#94A3B8] mt-1">{label}</p>
+
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start">
+        <div className="flex flex-col gap-8">
+          {topThreat && topThreat.score > 0 && <TopThreatCard score={topThreat} />}
+
+          <Section title="Your competitors">
+            <CompetitorOverviewGrid
+              competitors={summary.competitors}
+              canAdd={limit === undefined || summary.totalCompetitors < limit}
+            />
+          </Section>
+
+          {actions.recommendations.length > 0 && (
+            <Section
+              title="What you could do"
+              link={
+                actions.total > ACTION_COUNT
+                  ? { label: `See all ${actions.total}`, to: "/app/alerts?tab=actions" }
+                  : undefined
+              }
+            >
+              <ul className="rounded-xl border border-white/10 bg-white/2 divide-y divide-white/5">
+                {actions.recommendations.map((recommendation) => (
+                  <ActionRecommendationCard
+                    key={recommendation.id}
+                    recommendation={recommendation}
+                    onSetDone={actions.setDone}
+                  />
+                ))}
+              </ul>
+            </Section>
+          )}
+        </div>
+
+        <Section title={hasNoChanges ? "Getting started" : "Recent activity"}>
+          {hasNoChanges ? (
+            <FirstChecks competitors={competitors} />
+          ) : (
+            <RecentActivityFeed history={history} />
+          )}
+        </Section>
       </div>
     </div>
   );
 }
 
-export default function DashboardPage(): ReactElement {
-  const navigate = useNavigate();
-  const { summary, isLoading, error } = useDashboardSummary();
-  const history = useChangeHistory({ limit: RECENT_COUNT });
-  // A bonus here: the page is useful without it, so its errors stay quiet
-  const { threatScores } = useThreatScores();
-  const topThreat = threatScores[0];
-
-  if (isLoading) return <Loader label="Loading dashboard" fullHeight />;
-
-  if (error || !summary) {
-    return (
-      <EmptyState
-        icon={Radar}
-        title="Something went wrong"
-        description={error ?? "Couldn't load your dashboard."}
-      />
-    );
-  }
-
-  if (summary.totalCompetitors === 0) {
-    return (
-      <EmptyState
-        icon={Radar}
-        title="No competitors tracked yet"
-        description="Add your first competitor to start catching homepage and pricing changes automatically."
-        action={<Button onClick={() => navigate("/app/competitors")}>Add competitor</Button>}
-      />
-    );
-  }
-
+function Section({
+  title,
+  link,
+  children,
+}: {
+  title: string;
+  link?: { label: string; to: string };
+  children: ReactNode;
+}): ReactElement {
   return (
-    <div className="max-w-5xl flex flex-col gap-10">
-      <div className="grid sm:grid-cols-2 gap-4">
-        <StatCard icon={Users} label="Competitors tracked" value={summary.totalCompetitors} />
-        <StatCard icon={Sparkles} label="Changes this week" value={summary.changesThisWeek} />
-        {topThreat && topThreat.score > 0 && (
-          <div className="sm:col-span-2">
-            <TopThreatCard score={topThreat} />
-          </div>
+    <section>
+      <div className="flex items-baseline justify-between gap-3 mb-4">
+        <h3 className="text-sm font-medium text-[#E4E2ED]">{title}</h3>
+        {link && (
+          <Link
+            to={link.to}
+            className="text-xs text-[#94A3B8] hover:text-[#E4E2ED] transition-colors"
+          >
+            {link.label}
+          </Link>
         )}
       </div>
-
-      <div>
-        <h3 className="text-sm font-medium text-[#E4E2ED] mb-4">Your competitors</h3>
-        <CompetitorOverviewGrid competitors={summary.competitors} />
-      </div>
-
-      <div>
-        <h3 className="text-sm font-medium text-[#E4E2ED] mb-4">Recent activity</h3>
-        <RecentActivityFeed history={history} />
-      </div>
-    </div>
+      {children}
+    </section>
   );
 }
