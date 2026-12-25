@@ -11,6 +11,9 @@ export const SCAN_INTERVALS_MS = {
   "subdomain-scan": 24 * HOUR_MS,
   "dns-scan": 12 * HOUR_MS,
   "ssl-scan": 72 * HOUR_MS,
+  "whois-scan": 72 * HOUR_MS,
+  "wayback-scan": 7 * 24 * HOUR_MS,
+  "techstack-scan": 24 * HOUR_MS,
 } as const;
 
 export type ScanType = keyof typeof SCAN_INTERVALS_MS;

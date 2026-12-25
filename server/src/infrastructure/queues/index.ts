@@ -17,4 +17,7 @@ export const scanQueues: Record<ScanType, () => Queue<ScanJobData>> = {
   "subdomain-scan": getOsintScanQueue,
   "dns-scan": getOsintScanQueue,
   "ssl-scan": getOsintScanQueue,
+  "whois-scan": getOsintScanQueue,
+  "wayback-scan": getOsintScanQueue,
+  "techstack-scan": getOsintScanQueue,
 };

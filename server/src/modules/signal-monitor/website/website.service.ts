@@ -98,7 +98,7 @@ async function recordPage(
       detected = detectChange({ ...comparison, loads: [content, toContent(second, pageType)] });
     }
     if (!detected) {
-      await websiteRepository.markSeen(previous.id);
+      await websiteRepository.markSeen(previous.id, listResources(page));
       return "unchanged";
     }
   }
@@ -114,10 +114,16 @@ async function recordPage(
       ...structure,
       plans: pageType === "pricing" ? extractPlans(text, content.headings) : [],
     },
+    resources: listResources(page),
     change: previous && detected ? { previousSnapshotId: previous.id, detected } : null,
   });
   if (signal) signalDetected.emit(signal);
   return detected ? "changed" : "baseline";
+}
+
+/** Without query strings, which carry version numbers and tracking IDs. */
+function listResources({ embeds }: FetchedPage): string[] {
+  return [...new Set(embeds.map((url) => url.split(/[?#]/)[0]!))].slice(0, 300);
 }
 
 const emptyStructure: SnapshotStructure = { headline: null, headings: [], plans: [], posts: [] };

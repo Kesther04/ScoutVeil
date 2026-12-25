@@ -205,6 +205,8 @@ model WebsiteSnapshot {
   rawContent     String   @db.Text
   /// What was recognised on the page: headline, headings, plans, blog posts
   structure      Json?
+  /// Scripts and frames the page loads, as of the last scan
+  resources      String[] @default([])
   /// Legacy: diffs now live in WebsiteDiff. Kept so old rows stay readable.
   diffSummary    String?  @db.Text
   scannedAt      DateTime @default(now())
@@ -409,8 +411,11 @@ model DnsRecord {
   competitorId   String
   organizationId String
   recordType     String // "A" | "MX" | "NS" | "TXT" etc
-  value          String
-  changedAt      DateTime @default(now())
+  /// Normalised. Addresses are kept as networks, since the addresses
+  /// themselves change daily behind a CDN.
+  value          String    @db.Text
+  changedAt      DateTime  @default(now())
+  removedAt      DateTime?
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
@@ -429,6 +434,10 @@ model TechStackEntry {
   organizationId String
   technology     String
   category       String? // "analytics" | "cms" | "payments" etc
+  /// Which method found it. Each has its own names for things.
+  source         String    @default("Website scripts")
+  /// Scans in a row that didn't find it. Removed at two.
+  missedScans    Int       @default(0)
   detectedAt     DateTime  @default(now())
   removedAt      DateTime?
 
@@ -450,12 +459,15 @@ model WhoisRecord {
   registrar      String?
   registrantOrg  String?
   expiresAt      DateTime?
+  /// Registration dates, status and nameservers. Never personal details.
   rawData        Json?
+  /// When these details were first seen. A change adds a new row.
+  recordedAt     DateTime  @default(now())
   checkedAt      DateTime  @default(now())
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
-  @@index([competitorId])
+  @@index([competitorId, recordedAt])
   @@index([organizationId])
   @@map("whois_records")
 }
@@ -468,14 +480,22 @@ model WaybackSnapshot {
   id             String   @id @default(cuid())
   competitorId   String
   organizationId String
+  pageType       String   @default("homepage") // "homepage" | "pricing"
   snapshotUrl    String
   capturedAt     DateTime
+  /// Null until its contents were read. The archive may list a capture but
+  /// refuse to serve it.
+  readAt         DateTime?
+  /// Null as well when the capture held no readable text.
+  rawContent     String?   @db.Text
+  structure      Json?
   diffSummary    String?  @db.Text
   scannedAt      DateTime @default(now())
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
-  @@index([competitorId])
+  @@unique([competitorId, snapshotUrl])
+  @@index([competitorId, pageType, capturedAt])
   @@index([organizationId])
   @@map("wayback_snapshots")
 }

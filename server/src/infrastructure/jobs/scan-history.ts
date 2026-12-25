@@ -47,3 +47,25 @@ export async function lastReport(
   });
   return (run?.details as ScanReport | undefined) ?? null;
 }
+
+/** When a scan last read this source, so paid ones can be asked less often. */
+export async function lastReadAt(
+  competitorId: string,
+  jobName: ScanType,
+  source: string
+): Promise<Date | null> {
+  const run = await prisma.scanRun.findFirst({
+    where: {
+      competitorId,
+      jobName,
+      status: "SUCCESS",
+      AND: [
+        { details: { path: ["outcome"], equals: "read" } },
+        { details: { path: ["source"], equals: source } },
+      ],
+    },
+    orderBy: { startedAt: "desc" },
+    select: { startedAt: true },
+  });
+  return run?.startedAt ?? null;
+}

@@ -13,7 +13,16 @@ import { SIGNAL_LABELS } from "../labels";
 const PER_PAGE = 50;
 
 /** Kinds nothing detects yet are left out of the filter. */
-const DETECTED_TYPES = ["website", "job_posting", "subdomain", "ssl"] as const;
+const DETECTED_TYPES = [
+  "website",
+  "job_posting",
+  "subdomain",
+  "ssl",
+  "dns",
+  "whois",
+  "wayback",
+  "techstack",
+] as const;
 const TYPE_OPTIONS = [
   { value: "", label: "All types" },
   ...DETECTED_TYPES.map((type) => ({ value: type as string, label: SIGNAL_LABELS[type] })),

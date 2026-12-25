@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "timers/promises";
 import { chromium, type Browser, type Page, type Response } from "playwright";
 import { scraperConfig } from "../../config/scraper";
+import { NOISE_SELECTORS, ROTATING_SELECTORS } from "../../shared/constants/pageNoise";
 import { logger } from "../../shared/utils/logger";
 import { getRandomUserAgent } from "../../shared/utils/userAgentRotator";
 import { proxyRotator, type Proxy } from "../proxy/proxy-rotator";
@@ -59,43 +60,6 @@ const RETRYABLE: ReadonlySet<PageFailureReason> = new Set([
 
 /** Resources that don't affect a page's text. */
 const SKIPPED_RESOURCES = new Set(["image", "media", "font"]);
-
-/** Cookie banners and chat widgets come and go between visits and would show
- *  up as changes the competitor never made. */
-const NOISE_SELECTORS = [
-  "noscript",
-  "iframe",
-  "[aria-label*='cookie' i]",
-  "#onetrust-consent-sdk",
-  "#CybotCookiebotDialog",
-  "#usercentrics-root",
-  "#hubspot-messages-iframe-container",
-  "#intercom-container",
-  ".intercom-lightweight-app",
-  "[class*='cookie-banner']",
-  "[id*='cookie-banner']",
-  "[class*='cookie-consent']",
-  "[id*='cookie-consent']",
-  "ins.adsbygoogle",
-  "[id^='google_ads']",
-  "[id^='div-gpt-ad']",
-  "[data-ad-slot]",
-  "[aria-label='Advertisement' i]",
-].join(",");
-
-/** Content that rotates by itself. The names are only a hint, so an element
- *  is kept when it holds the headline, a price or most of the page. */
-const ROTATING_SELECTORS = [
-  "[aria-roledescription='carousel']",
-  "[class*='carousel' i]",
-  "[class*='testimonial' i]",
-  "[class*='marquee' i]",
-  "[class*='slider' i]",
-  "[class*='countdown' i]",
-  "[role='timer']",
-  ".swiper",
-  "marquee",
-].join(",");
 
 const CHALLENGE_PATTERN =
   /just a moment\.\.\.|attention required! \| cloudflare|verify(?:ing)? (?:that )?you are (?:a )?human|checking your browser|enable javascript and cookies to continue|access denied|unusual traffic|press & hold/i;

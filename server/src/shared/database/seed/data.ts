@@ -26,7 +26,7 @@ export interface SeedCompetitor {
     location: string;
   }[];
   subdomains: { daysAgo: number; label: string }[];
-  dnsChanges: { daysAgo: number; type: string; value: string }[];
+  dnsChanges: { daysAgo: number; type: string; value: string; summary: string }[];
   threatScores: {
     daysAgo: number;
     score: number;
@@ -128,7 +128,14 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
       { daysAgo: 11, label: "sso" },
       { daysAgo: 3, label: "trust" },
     ],
-    dnsChanges: [{ daysAgo: 12, type: "TXT", value: "okta-verification=seed" }],
+    dnsChanges: [
+      {
+        daysAgo: 12,
+        type: "TXT",
+        value: "okta-verification=seed",
+        summary: "Domain verified with Okta",
+      },
+    ],
     threatScores: [
       {
         daysAgo: 28,
@@ -203,7 +210,14 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
     ],
     jobs: [],
     subdomains: [],
-    dnsChanges: [{ daysAgo: 25, type: "MX", value: "aspmx.l.google.com" }],
+    dnsChanges: [
+      {
+        daysAgo: 25,
+        type: "MX",
+        value: "aspmx.l.google.com",
+        summary: "Email set up with Google Workspace",
+      },
+    ],
     threatScores: [
       {
         daysAgo: 1,

@@ -83,11 +83,20 @@ immediately for new competitors.
 
 ### OSINT is passive
 
-Subdomains and certificates are read from public certificate transparency logs
-(Cert Spotter, then crt.sh). Nothing connects to a competitor's own
-infrastructure: no port scans, TLS handshakes or hostname guessing. The services
-OSINT code may talk to are listed in `server/src/shared/constants/osintSources.ts`,
-and ESLint and `test/passive-osint.test.ts` fail on anything else.
+Everything about a competitor's infrastructure is read from public records:
+
+| Scan | Source |
+| --- | --- |
+| Subdomains, certificates | Certificate transparency logs (Cert Spotter, then crt.sh) |
+| DNS | Google Public DNS, changes confirmed with Cloudflare DNS |
+| Domain registration | RDAP, the successor of WHOIS. Some registries (`.io`, `.co`) publish none |
+| Past versions | Internet Archive, monthly captures of the year before tracking began. It often refuses automated reads, in which case only dates and links are listed |
+| Tech stack | BuiltWith with a `BUILTWITH_API_KEY`, otherwise the scripts the website scan saw |
+
+Nothing connects to a competitor's own infrastructure: no port scans, TLS
+handshakes or hostname guessing. The services OSINT code may talk to are listed in
+`server/src/shared/constants/osintSources.ts`, and ESLint and
+`test/passive-osint.test.ts` fail on anything else.
 
 ## Built By
 

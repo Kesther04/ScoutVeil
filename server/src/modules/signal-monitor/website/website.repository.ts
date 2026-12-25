@@ -39,10 +39,10 @@ export const websiteRepository = {
   },
 
   /** Notes that a scan still found this snapshot's content. */
-  async markSeen(snapshotId: string): Promise<void> {
+  async markSeen(snapshotId: string, resources: string[]): Promise<void> {
     await prisma.websiteSnapshot.updateMany({
       where: { id: snapshotId },
-      data: { lastSeenAt: new Date() },
+      data: { lastSeenAt: new Date(), resources },
     });
   },
 
@@ -56,6 +56,7 @@ export const websiteRepository = {
     contentHash: string;
     text: string;
     structure: SnapshotStructure;
+    resources: string[];
     change: { previousSnapshotId: string; detected: PageChange } | null;
   }): Promise<Signal | null> {
     const { target, pageType, url, change } = data;
@@ -70,6 +71,7 @@ export const websiteRepository = {
           contentHash: data.contentHash,
           rawContent: data.text,
           structure: data.structure,
+          resources: data.resources,
         },
       });
       if (!change) return null;

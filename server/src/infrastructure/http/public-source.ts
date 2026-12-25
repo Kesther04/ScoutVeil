@@ -29,6 +29,8 @@ type SourceOptions = {
   baseUrl: string;
   timeoutMs?: number;
   maxBytes?: number;
+  /** Content type to ask for, where a service insists on one. */
+  accept?: string;
   /** Tries per request. Use 1 where every request counts against a quota. */
   attempts?: number;
   /** For lookup services that hand over to whoever holds the record. */
@@ -86,7 +88,7 @@ export class PublicSource {
       const response = await fetch(url, {
         signal,
         redirect: "manual",
-        headers: { "User-Agent": USER_AGENT, Accept: "*/*" },
+        headers: { "User-Agent": USER_AGENT, Accept: this.options.accept ?? "*/*" },
       });
       const location = response.headers.get("location");
       if (response.status >= 300 && response.status < 400 && location) {
