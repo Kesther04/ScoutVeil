@@ -6,7 +6,7 @@ import type { ScanTarget } from "../../signal-monitor/website/website.types";
 import type { Certificate } from "../subdomains/subdomain.types";
 
 const withCompetitor = {
-  competitor: { select: { name: true } },
+  competitor: { select: { name: true, domain: true } },
 } satisfies Prisma.SslCertificateInclude;
 
 export type CertificateWithCompetitor = Prisma.SslCertificateGetPayload<{

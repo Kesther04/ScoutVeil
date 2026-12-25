@@ -18,4 +18,5 @@ export interface TechStackEntryDTO {
   source: string;
   firstSeenAt: string;
   removedAt: string | null;
+  sourceUrl: string;
 }

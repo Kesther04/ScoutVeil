@@ -154,5 +154,6 @@ function toDTO(row: SubdomainWithCompetitor, isNewSince: Date): SubdomainDTO {
     firstSeenAt: row.firstSeenAt.toISOString(),
     firstCertAt: row.firstCertAt?.toISOString() ?? null,
     certExpiresAt: row.certExpiresAt?.toISOString() ?? null,
+    sourceUrl: certificateSearchUrl(row.hostname),
   };
 }

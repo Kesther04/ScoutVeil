@@ -27,6 +27,12 @@ export interface SeedCompetitor {
   }[];
   subdomains: { daysAgo: number; label: string }[];
   dnsChanges: { daysAgo: number; type: string; value: string; summary: string }[];
+  certificates: { issuedDaysAgo: number; validDays: number; names: string[]; issuer: string }[];
+  /** Newest first. */
+  registrations: { daysAgo: number; registrar: string; expiresInDays: number }[];
+  tools: { daysAgo: number; removedDaysAgo?: number; name: string; category: string }[];
+  /** Pricing page captures from before tracking began, oldest first. */
+  archive: { daysAgo: number; plans: PricingPlan[]; changeSummary?: string }[];
   threatScores: {
     daysAgo: number;
     score: number;
@@ -136,6 +142,41 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
         summary: "Domain verified with Okta",
       },
     ],
+    certificates: [
+      {
+        issuedDaysAgo: 160,
+        validDays: 90,
+        names: ["*.{domain}", "{domain}"],
+        issuer: "Let's Encrypt",
+      },
+      {
+        issuedDaysAgo: 75,
+        validDays: 90,
+        names: ["*.{domain}", "{domain}"],
+        issuer: "Let's Encrypt",
+      },
+      { issuedDaysAgo: 11, validDays: 90, names: ["sso.{domain}"], issuer: "Let's Encrypt" },
+      { issuedDaysAgo: 3, validDays: 365, names: ["trust.{domain}"], issuer: "DigiCert" },
+    ],
+    registrations: [
+      { daysAgo: 21, registrar: "MarkMonitor Inc.", expiresInDays: 700 },
+      { daysAgo: 60, registrar: "Namecheap, Inc.", expiresInDays: 90 },
+    ],
+    tools: [
+      { daysAgo: 60, name: "Google Analytics", category: "Analytics" },
+      { daysAgo: 60, removedDaysAgo: 14, name: "Intercom", category: "Support chat" },
+      { daysAgo: 14, name: "Salesforce", category: "Sales" },
+      { daysAgo: 60, name: "Stripe", category: "Payments" },
+    ],
+    archive: [
+      { daysAgo: 250, plans: [{ name: "Growth", price: "$29" }] },
+      { daysAgo: 220, plans: [{ name: "Growth", price: "$29" }] },
+      {
+        daysAgo: 130,
+        plans: [{ name: "Growth", price: "$49" }],
+        changeSummary: "Growth price changed from $29 to $49",
+      },
+    ],
     threatScores: [
       {
         daysAgo: 28,
@@ -184,6 +225,26 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
     ],
     subdomains: [{ daysAgo: 45, label: "mobile-api" }],
     dnsChanges: [],
+    certificates: [
+      {
+        issuedDaysAgo: 80,
+        validDays: 90,
+        names: ["{domain}", "www.{domain}"],
+        issuer: "Google Trust Services",
+      },
+      {
+        issuedDaysAgo: 45,
+        validDays: 90,
+        names: ["mobile-api.{domain}"],
+        issuer: "Google Trust Services",
+      },
+    ],
+    registrations: [{ daysAgo: 60, registrar: "GoDaddy.com, LLC", expiresInDays: 240 }],
+    tools: [
+      { daysAgo: 60, name: "Segment", category: "Analytics" },
+      { daysAgo: 9, name: "Branch", category: "Mobile" },
+    ],
+    archive: [],
     threatScores: [
       {
         daysAgo: 1,
@@ -218,6 +279,10 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
         summary: "Email set up with Google Workspace",
       },
     ],
+    certificates: [],
+    registrations: [],
+    tools: [],
+    archive: [],
     threatScores: [
       {
         daysAgo: 1,

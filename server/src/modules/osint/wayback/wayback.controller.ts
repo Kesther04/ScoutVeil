@@ -17,4 +17,9 @@ export const waybackController = {
     const page = await waybackService.list({ organizationId, competitorId }, { limit, offset });
     res.json({ data: page });
   },
+
+  async compare(req: Request, res: Response) {
+    const { organizationId } = getTenant(req);
+    res.json({ data: await waybackService.compare(req.params.id as string, organizationId) });
+  },
 };

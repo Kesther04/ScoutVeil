@@ -1,3 +1,4 @@
+import type { DiffLine } from "../../../shared/utils/diff";
 import type { PricingPlan } from "../../signal-monitor/website/website.types";
 
 export type ArchivedPageType = "homepage" | "pricing";
@@ -25,6 +26,22 @@ export type WaybackScanReport = {
   changes: number;
 };
 
+/** One side of a comparison. */
+export interface CaptureDTO {
+  capturedAt: string;
+  snapshotUrl: string;
+  headline: string | null;
+  plans: PricingPlan[];
+}
+
+export interface WaybackComparisonDTO {
+  before: CaptureDTO;
+  after: CaptureDTO;
+  addedCount: number;
+  removedCount: number;
+  lines: DiffLine[];
+}
+
 export interface WaybackSnapshotDTO {
   id: string;
   competitorId: string;
@@ -38,4 +55,6 @@ export interface WaybackSnapshotDTO {
   plans: PricingPlan[];
   /** What was different from the capture before. Null when nothing was. */
   changeSummary: string | null;
+  /** Whether there's an earlier capture to compare it with. */
+  canCompare: boolean;
 }

@@ -7,16 +7,11 @@ import Fallback from "./FallBack";
 import DashboardShell from "./DashboardShell";
 import { DashboardPage } from "../modules/dashboard";
 import { CompetitorsPage, CompetitorDetailsPage } from "../modules/competitors";
+import { OsintPage } from "../modules/osint";
 import { SignalMonitorPage, ChangeHistoryPage } from "../modules/signal-monitor";
 
 const comingSoonPaths = ["/terms", "/privacy"];
-const comingSoonAppPaths = [
-  "/app/settings",
-  "/app/billing",
-  "/app/digest",
-  "/app/osint",
-  "/app/alerts",
-];
+const comingSoonAppPaths = ["/app/settings", "/app/billing", "/app/digest", "/app/alerts"];
 
 export const router = createBrowserRouter([
   {
@@ -66,6 +61,11 @@ export const router = createBrowserRouter([
                 path: "/app/signals/history",
                 element: <ChangeHistoryPage />,
                 handle: { title: "Change history", subtitle: "Full timestamped evidence log" },
+              },
+              {
+                path: "/app/osint",
+                element: <OsintPage />,
+                handle: { title: "OSINT", subtitle: "What public records say about competitors" },
               },
             ],
           },

@@ -2,6 +2,8 @@ import { setTimeout as sleep } from "timers/promises";
 import type { WaybackSnapshot } from "@prisma/client";
 import { osintConfig } from "../../../config/osint";
 import { SourceError } from "../../../infrastructure/http/public-source";
+import { AppError } from "../../../shared/utils/appError";
+import { condenseDiff, diffText } from "../../../shared/utils/diff";
 import { logger } from "../../../shared/utils/logger";
 import type { PageChange } from "../../signal-monitor/website/website.differ";
 import type { ScanTarget } from "../../signal-monitor/website/website.types";
@@ -12,7 +14,9 @@ import { compareCaptures, toPageContent } from "./wayback.differ";
 import { waybackRepository } from "./wayback.repository";
 import type {
   ArchivedPageType,
+  CaptureDTO,
   CaptureStructure,
+  WaybackComparisonDTO,
   WaybackScanReport,
   WaybackSnapshotDTO,
 } from "./wayback.types";
@@ -47,7 +51,10 @@ export const waybackService = {
     filter: OsintFilter,
     page: PageRequest
   ): Promise<{ items: WaybackSnapshotDTO[]; total: number }> {
-    const { items, total } = await waybackRepository.list(filter, page);
+    const [{ items, total }, firstIds] = await Promise.all([
+      waybackRepository.list(filter, page),
+      waybackRepository.firstReadableIds(filter),
+    ]);
     return {
       total,
       items: items.map((row) => {
@@ -63,11 +70,35 @@ export const waybackService = {
           headline: structure?.headline ?? null,
           plans: structure?.plans ?? [],
           changeSummary: row.diffSummary,
+          // Contents and structure are only ever saved together
+          canCompare: row.structure !== null && !firstIds.has(row.id),
         };
       }),
     };
   },
+
+  async compare(id: string, organizationId: string): Promise<WaybackComparisonDTO> {
+    const pair = await waybackRepository.findPair(id, organizationId);
+    if (!pair) throw new AppError("There's nothing to compare this version with.", 404);
+    const { lines, ...counts } = diffText(pair.before.rawContent!, pair.after.rawContent!);
+    return {
+      before: toCaptureDTO(pair.before),
+      after: toCaptureDTO(pair.after),
+      ...counts,
+      lines: condenseDiff(lines, 1),
+    };
+  },
 };
+
+function toCaptureDTO(row: WaybackSnapshot): CaptureDTO {
+  const structure = row.structure as Partial<CaptureStructure> | null;
+  return {
+    capturedAt: row.capturedAt.toISOString(),
+    snapshotUrl: row.snapshotUrl,
+    headline: structure?.headline ?? null,
+    plans: structure?.plans ?? [],
+  };
+}
 
 async function findCaptures(target: ScanTarget, pageType: ArchivedPageType): Promise<number> {
   const own = await waybackRepository.firstOwnSnapshot(target.id, pageType);

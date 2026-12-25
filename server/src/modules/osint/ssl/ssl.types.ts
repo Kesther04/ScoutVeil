@@ -20,6 +20,7 @@ export interface CertificateDTO {
   expiresAt: string | null;
   status: CertificateStatus;
   detectedAt: string;
+  sourceUrl: string;
 }
 
 export interface CertificatePageDTO {

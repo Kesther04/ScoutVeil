@@ -21,6 +21,7 @@ import ErrorState from "../../../shared/components/ErrorState";
 import Loader from "../../../shared/components/Loader";
 import { useAsyncData } from "../../../shared/hooks/useAsyncData";
 import { formatTime } from "../../../shared/utils/formatDate";
+import OsintEvidenceBadge from "../../osint/components/OsintEvidenceBadge";
 import { signalMonitorApi } from "../api";
 import { describeSignalType } from "../labels";
 import type { HistoryEntry, SignalType } from "../types";
@@ -39,6 +40,16 @@ const ICONS: Record<SignalType, LucideIcon> = {
   wayback: Archive,
   techstack: Layers,
 };
+
+/** Kinds found in public records, which say so. */
+const OSINT_TYPES = new Set<SignalType>([
+  "subdomain",
+  "ssl",
+  "dns",
+  "whois",
+  "wayback",
+  "techstack",
+]);
 
 type HistoryEntryRowProps = {
   entry: HistoryEntry;
@@ -102,7 +113,9 @@ export default function HistoryEntryRow({
             )}
             <span>{describeSignalType(entry.type, entry.pageType)}</span>
             {isImportant && <span className="text-[#F0B96B]">Important</span>}
-            {entry.sourceUrl ? (
+            {OSINT_TYPES.has(entry.type) && entry.source ? (
+              <OsintEvidenceBadge source={entry.source} href={entry.sourceUrl} />
+            ) : entry.sourceUrl ? (
               <a
                 href={entry.sourceUrl}
                 target="_blank"

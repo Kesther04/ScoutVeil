@@ -181,6 +181,7 @@ async function seedCompetitor(seed: SeedCompetitor): Promise<number> {
     });
   }
 
+  await seedPublicRecords(seed, owner);
   await prisma.signal.createMany({ data: signals });
   await prisma.threatScore.createMany({
     data: seed.threatScores.map(({ daysAgo: days, ...score }) => ({
@@ -190,4 +191,68 @@ async function seedCompetitor(seed: SeedCompetitor): Promise<number> {
     })),
   });
   return signals.length;
+}
+
+/** What the OSINT page shows besides subdomains and DNS. */
+async function seedPublicRecords(
+  seed: SeedCompetitor,
+  owner: { competitorId: string; organizationId: string }
+): Promise<void> {
+  await prisma.sslCertificate.createMany({
+    data: seed.certificates.map(({ issuedDaysAgo, validDays, names, issuer }, index) => {
+      const dnsNames = names.map((name) => name.replace("{domain}", seed.domain));
+      return {
+        ...owner,
+        serialNumber: `seed${index}`,
+        issuer,
+        subject: dnsNames[0]!,
+        dnsNames,
+        issuedAt: daysAgo(issuedDaysAgo),
+        expiresAt: daysAgo(issuedDaysAgo - validDays),
+        detectedAt: daysAgo(Math.min(issuedDaysAgo, 60)),
+      };
+    }),
+  });
+  await prisma.whoisRecord.createMany({
+    data: seed.registrations.map(({ daysAgo: days, registrar, expiresInDays }) => ({
+      ...owner,
+      registrar,
+      registrantOrg: `${seed.name}, Inc.`,
+      expiresAt: daysAgo(-expiresInDays),
+      rawData: {
+        registeredAt: daysAgo(1_600).toISOString(),
+        status: ["client transfer prohibited"],
+      },
+      recordedAt: daysAgo(days),
+      checkedAt: daysAgo(1),
+    })),
+  });
+  await prisma.techStackEntry.createMany({
+    data: seed.tools.map((tool) => ({
+      ...owner,
+      technology: tool.name,
+      category: tool.category,
+      detectedAt: daysAgo(tool.daysAgo),
+      removedAt: tool.removedDaysAgo ? daysAgo(tool.removedDaysAgo) : null,
+    })),
+  });
+  await prisma.waybackSnapshot.createMany({
+    data: seed.archive.map(({ daysAgo: days, plans, changeSummary }) => {
+      const capturedAt = daysAgo(days);
+      const timestamp = capturedAt.toISOString().replace(/\D/g, "").slice(0, 14);
+      return {
+        ...owner,
+        pageType: "pricing",
+        snapshotUrl: `https://web.archive.org/web/${timestamp}/https://${seed.domain}/pricing`,
+        capturedAt,
+        readAt: daysAgo(59),
+        rawContent: [
+          "Pricing",
+          ...plans.flatMap(({ name, price }) => [name, `${price} / month`]),
+        ].join("\n"),
+        structure: { headline: "Pricing", headings: [], plans },
+        diffSummary: changeSummary ?? null,
+      };
+    }),
+  });
 }

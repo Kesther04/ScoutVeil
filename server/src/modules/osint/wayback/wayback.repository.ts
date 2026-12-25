@@ -81,6 +81,33 @@ export const waybackRepository = {
     });
   },
 
+  /** A capture that was read, and the readable one before it. */
+  async findPair(
+    id: string,
+    organizationId: string
+  ): Promise<{ before: WaybackSnapshot; after: WaybackSnapshot } | null> {
+    const readable = { organizationId, rawContent: { not: null } };
+    const after = await prisma.waybackSnapshot.findFirst({ where: { id, ...readable } });
+    if (!after) return null;
+    const { competitorId, pageType, capturedAt } = after;
+    const before = await prisma.waybackSnapshot.findFirst({
+      where: { ...readable, competitorId, pageType, capturedAt: { lt: capturedAt } },
+      orderBy: { capturedAt: "desc" },
+    });
+    return before && { before, after };
+  },
+
+  /** The oldest readable capture of each page: the ones with nothing before. */
+  async firstReadableIds(filter: OsintFilter): Promise<Set<string>> {
+    const rows = await prisma.waybackSnapshot.findMany({
+      where: { ...toWhere(filter), rawContent: { not: null } },
+      orderBy: [{ competitorId: "asc" }, { pageType: "asc" }, { capturedAt: "asc" }],
+      distinct: ["competitorId", "pageType"],
+      select: { id: true },
+    });
+    return new Set(rows.map(({ id }) => id));
+  },
+
   async list(filter: OsintFilter, { limit, offset }: PageRequest) {
     const where = toWhere(filter);
     const [items, total] = await Promise.all([

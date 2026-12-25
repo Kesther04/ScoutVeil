@@ -336,6 +336,26 @@ test("archive: past prices join the history on their own dates, quietly", async 
   const { items, total } = await list("/osint/wayback");
   assert.equal(total, 4);
   assert.deepEqual(items[0]?.plans, [{ name: "Pro", price: "$49" }]);
+
+  // Two versions can be put side by side, skipping the one that held no text
+  assert.deepEqual(
+    items.map(({ canCompare }) => canCompare),
+    [true, false, true, false]
+  );
+  const path = `/osint/wayback/${items[0]?.id}/comparison`;
+  const { body } = await app.request("GET", path, session);
+  assert.equal(body.data.before.capturedAt, "2026-02-01T00:00:00.000Z");
+  assert.deepEqual(
+    body.data.lines
+      .filter(({ type }: { type: string }) => type === "added")
+      .map(({ text }: { text: string }) => text)
+      .slice(0, 1),
+    ["$49 / month"]
+  );
+  const outsider = await app.register();
+  assert.equal((await app.request("GET", path, outsider)).status, 404);
+  const oldest = await app.request("GET", `/osint/wayback/${items[3]?.id}/comparison`, session);
+  assert.equal(oldest.status, 404);
 });
 
 // ── Tech stack ─────────────────────────────────────────────────────────────

@@ -97,6 +97,10 @@ export const techStackService = {
         source: row.source,
         firstSeenAt: row.detectedAt.toISOString(),
         removedAt: row.removedAt?.toISOString() ?? null,
+        sourceUrl:
+          row.source === BUILTWITH
+            ? builtWithUrl(row.competitor.domain)
+            : `https://${row.competitor.domain}`,
       })),
     };
   },
@@ -105,9 +109,11 @@ export const techStackService = {
 async function readBuiltWith({ domain }: ScanTarget): Promise<Detected> {
   return {
     technologies: await lookupBuiltWith(domain),
-    url: `https://builtwith.com/${encodeURIComponent(domain)}`,
+    url: builtWithUrl(domain),
   };
 }
+
+const builtWithUrl = (domain: string) => `https://builtwith.com/${encodeURIComponent(domain)}`;
 
 async function readScripts(target: ScanTarget, now: Date): Promise<Detected> {
   const pages = await techStackRepository.listResources(target.id);

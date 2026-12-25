@@ -55,6 +55,9 @@ export const sslService = {
         expiresAt: row.expiresAt?.toISOString() ?? null,
         status: certificateStatus(row, now),
         detectedAt: row.detectedAt.toISOString(),
+        sourceUrl: certificateSearchUrl(
+          (row.subject ?? row.dnsNames[0] ?? row.competitor.domain).replace(/^\*\./, "")
+        ),
       })),
     };
   },

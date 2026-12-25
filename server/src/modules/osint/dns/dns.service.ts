@@ -5,7 +5,7 @@ import type { OsintFilter, PageRequest } from "../osint.types";
 import { describeChange, describeService } from "./dns.describe";
 import { findChange, readRecords } from "./dns.monitor";
 import { dnsRepository } from "./dns.repository";
-import { RECORD_TYPES, type DnsRecordDTO, type DnsScanReport, type RecordType } from "./dns.types";
+import { RECORD_TYPES, type DnsRecordDTO, type DnsScanReport } from "./dns.types";
 
 export const dnsService = {
   async scanCompetitor(target: ScanTarget): Promise<DnsScanReport> {
@@ -76,13 +76,14 @@ export const dnsService = {
         service: describeService(row.recordType, row.value),
         firstSeenAt: row.changedAt.toISOString(),
         removedAt: row.removedAt?.toISOString() ?? null,
+        sourceUrl: lookupUrl(row.competitor.domain, row.recordType),
       })),
     };
   },
 };
 
 /** Where anyone can check the record for themselves. */
-function lookupUrl(domain: string, type: RecordType): string {
+function lookupUrl(domain: string, type: string): string {
   const url = new URL("/query", OSINT_SOURCES.googleDns.baseUrl);
   url.searchParams.set("name", type === "CNAME" ? `www.${domain}` : domain);
   url.searchParams.set("rr_type", type);

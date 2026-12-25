@@ -4,7 +4,7 @@ import type { PageSnapshot, PricingPlan } from "../../types";
 
 type PricingPageSnapshotProps = {
   label: string;
-  snapshot: PageSnapshot;
+  snapshot: Pick<PageSnapshot, "capturedAt" | "plans">;
   /** Plans on the other side of the change, to mark what differs. */
   comparedTo: PricingPlan[];
   tone: "before" | "after";

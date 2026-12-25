@@ -7,7 +7,7 @@ import { toWhere, type OsintFilter, type PageRequest } from "../osint.types";
 import type { Registration } from "./whois.types";
 
 const withCompetitor = {
-  competitor: { select: { name: true } },
+  competitor: { select: { name: true, domain: true } },
 } satisfies Prisma.WhoisRecordInclude;
 
 export const whoisRepository = {

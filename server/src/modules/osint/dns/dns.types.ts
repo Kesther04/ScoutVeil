@@ -27,4 +27,6 @@ export interface DnsRecordDTO {
   service: string | null;
   firstSeenAt: string;
   removedAt: string | null;
+  /** Where anyone can check it for themselves. */
+  sourceUrl: string;
 }

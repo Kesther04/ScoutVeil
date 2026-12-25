@@ -45,6 +45,7 @@ export interface SubdomainDTO {
   firstSeenAt: string;
   firstCertAt: string | null;
   certExpiresAt: string | null;
+  sourceUrl: string;
 }
 
 export interface SubdomainPageDTO {

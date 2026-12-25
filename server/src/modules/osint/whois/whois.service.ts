@@ -36,7 +36,7 @@ export const whoisService = {
           summary,
           evidence: { before, after },
           sourceLabel: "Domain registry",
-          sourceUrl: `https://lookup.icann.org/en/lookup?name=${encodeURIComponent(target.domain)}`,
+          sourceUrl: lookupUrl(target.domain),
           sourceTable: "whois_records",
           sourceRef: rowId,
           event,
@@ -61,10 +61,15 @@ export const whoisService = {
         ...toRegistration(row),
         firstSeenAt: row.recordedAt.toISOString(),
         lastCheckedAt: row.checkedAt.toISOString(),
+        sourceUrl: lookupUrl(row.competitor.domain),
       })),
     };
   },
 };
+
+/** Where anyone can check the registration for themselves. */
+const lookupUrl = (domain: string) =>
+  `https://lookup.icann.org/en/lookup?name=${encodeURIComponent(domain)}`;
 
 function toRegistration(row: WhoisRecord): Registration {
   const extra = row.rawData as Partial<Registration> | null;

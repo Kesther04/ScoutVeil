@@ -7,7 +7,7 @@ import { toWhere, type OsintFilter, type PageRequest } from "../osint.types";
 import type { RecordChange, RecordType } from "./dns.types";
 
 const withCompetitor = {
-  competitor: { select: { name: true } },
+  competitor: { select: { name: true, domain: true } },
 } satisfies Prisma.DnsRecordInclude;
 
 export const dnsRepository = {

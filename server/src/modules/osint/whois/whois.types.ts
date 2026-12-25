@@ -23,4 +23,5 @@ export interface WhoisRecordDTO extends Registration {
   firstSeenAt: string;
   /** ...until at least here. */
   lastCheckedAt: string;
+  sourceUrl: string;
 }
