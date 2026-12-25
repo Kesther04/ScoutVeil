@@ -119,6 +119,17 @@ Who wrote a review is never stored.
 | Change of direction | Themes in their posts, blog titles and homepage headlines: the last 30 days against the 90 before |
 | Funding, leadership, press | Their own newsroom and blog, and news sites through [GDELT](https://www.gdeltproject.org/), which often refuses requests; the next daily scan covers the same month |
 
+### Threat score
+
+Every competitor gets a score from 0 to 100: Low, Medium from 35, High from 70.
+It adds up the signals of the last 45 days, where a pricing edit counts far more
+than a blog post, older signals fade (half after 12 days), repeats of one kind add
+less each time, and an unusual pace raises the result. No language model is
+involved: the same signals always give the same score. The signals behind each
+score are stored with it. Weights are in
+`server/src/shared/constants/signalTypes.ts`. Scores are recalculated shortly after
+new signals and once a day.
+
 ## Built By
 
 Kesther Ogbu — Full-Stack Developer & B2B SaaS Builder  

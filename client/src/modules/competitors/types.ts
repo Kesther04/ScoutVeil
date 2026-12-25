@@ -1,4 +1,5 @@
 import type { SignalType, WebsitePageType } from "../signal-monitor/types";
+import type { Threat } from "../ai-interpretation/types";
 
 export type CompetitorStatus = "active" | "paused";
 
@@ -41,6 +42,8 @@ export type Competitor = {
   lastChangePageType: WebsitePageType | null;
   /** Null until the first scan is queued. */
   lastScan: LastScan | null;
+  /** Null until it was scored for the first time. */
+  threat: Threat | null;
 };
 
 export type CreateCompetitorPayload = {

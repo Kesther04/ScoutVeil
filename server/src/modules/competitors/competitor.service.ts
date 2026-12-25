@@ -3,6 +3,7 @@ import { competitorCreated, profilesChanged } from "../../infrastructure/events/
 import { COMPETITOR_LIMITS } from "../../shared/constants/planLimits";
 import { AppError } from "../../shared/utils/appError";
 import type { TenantContext } from "../../shared/utils/auth";
+import type { ScoreLevel } from "../../shared/constants/threatLevels";
 import type { Profiles } from "../../shared/utils/profiles";
 import type { WebsitePageType } from "../../shared/utils/domainParser";
 import { changelogService } from "../signal-monitor/change-log/changelog.service";
@@ -126,6 +127,7 @@ function toCompetitorDTO(
   lastScan: ScanRun | undefined
 ): CompetitorDTO {
   const latest = competitor.signals[0];
+  const threat = competitor.threatScores[0];
   const evidence = latest?.evidence as { pageType?: WebsitePageType } | null | undefined;
 
   return {
@@ -140,5 +142,8 @@ function toCompetitorDTO(
     lastChangeType: (latest?.signalType.toLowerCase() as SignalTypeSlug | undefined) ?? null,
     lastChangePageType: latest?.signalType === "WEBSITE" ? (evidence?.pageType ?? null) : null,
     lastScan: lastScan ? toLastScan(lastScan) : null,
+    threat: threat
+      ? { score: threat.score, level: threat.level.toLowerCase() as Lowercase<ScoreLevel> }
+      : null,
   };
 }

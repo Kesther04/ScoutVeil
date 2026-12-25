@@ -324,6 +324,7 @@ BACKEND STRUCTURE
     │   │   │
     │   │   ├── threat-score/
     │   │   │   ├── threatscore.controller.ts
+    │   │   │   ├── threatscore.calculator.ts          # signals in, score and reasoning out
     │   │   │   ├── threatscore.service.ts                  # velocity/category/recency scoring
     │   │   │   ├── threatscore.routes.ts
     │   │   │   ├── threatscore.repository.ts

@@ -1,3 +1,4 @@
+import type { Threat } from "../ai-interpretation/types";
 import type { SignalType, WebsitePageType } from "../signal-monitor/types";
 
 export type DashboardCompetitorRow = {
@@ -8,6 +9,7 @@ export type DashboardCompetitorRow = {
   lastChangeSummary?: string | null;
   lastChangeType?: SignalType | null;
   lastChangePageType?: WebsitePageType | null;
+  threat?: Threat | null;
 };
 
 export type DashboardSummary = {

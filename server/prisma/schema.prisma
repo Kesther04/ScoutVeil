@@ -574,12 +574,16 @@ model ThreatScore {
   id             String      @id @default(cuid())
   competitorId   String
   organizationId String
-  score          Float
+  score          Float // 0 to 100
   level          ThreatLevel
+  /// Recent activity as a multiple of what's usual for them. Null: too new to tell
   velocity       Float?
-  category       String?
+  category       String? // the one that adds the most
+  /// Days since the newest signal that counted
   recency        Float?
   reasoning      String?     @db.Text // plain-language explanation shown next to the score
+  /// What the score is made of, as it was then: { categories, signals }
+  contributions  Json        @default("{\"categories\":[],\"signals\":[],\"signalCount\":0}")
   computedAt     DateTime    @default(now())
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)

@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
 import { Globe, Plus } from "lucide-react";
 import Badge from "../../../shared/components/Badge";
+import { ThreatScoreBadge } from "../../ai-interpretation";
 import { describeSignalType } from "../../signal-monitor/labels";
 import { formatRelativeDate } from "../../../shared/utils/formatDate";
 import type { DashboardCompetitorRow } from "../types";
@@ -30,6 +31,11 @@ export default function CompetitorOverviewGrid({
               <p className="text-sm font-medium text-[#E4E2ED] truncate">{c.name || c.domain}</p>
               <p className="text-xs text-[#94A3B8] truncate">{c.domain}</p>
             </div>
+            {c.threat && (
+              <span className="ml-auto shrink-0">
+                <ThreatScoreBadge threat={c.threat} />
+              </span>
+            )}
           </div>
 
           {c.lastChangeAt ? (

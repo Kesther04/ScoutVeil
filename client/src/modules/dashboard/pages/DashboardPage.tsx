@@ -8,6 +8,8 @@ import { useDashboardSummary } from "../hooks/useDashboardSummary";
 import { useChangeHistory } from "../../signal-monitor/hooks/useChangeHistory";
 import CompetitorOverviewGrid from "../components/CompetitorOverviewGrid";
 import RecentActivityFeed from "../components/RecentActivityFeed";
+import TopThreatCard from "../components/TopThreatCard";
+import { useThreatScores } from "../../ai-interpretation/hooks/useThreatScore";
 import { useNavigate } from "react-router-dom";
 
 const RECENT_COUNT = 8;
@@ -38,6 +40,9 @@ export default function DashboardPage(): ReactElement {
   const navigate = useNavigate();
   const { summary, isLoading, error } = useDashboardSummary();
   const history = useChangeHistory({ limit: RECENT_COUNT });
+  // A bonus here: the page is useful without it, so its errors stay quiet
+  const { threatScores } = useThreatScores();
+  const topThreat = threatScores[0];
 
   if (isLoading) return <Loader label="Loading dashboard" fullHeight />;
 
@@ -67,6 +72,11 @@ export default function DashboardPage(): ReactElement {
       <div className="grid sm:grid-cols-2 gap-4">
         <StatCard icon={Users} label="Competitors tracked" value={summary.totalCompetitors} />
         <StatCard icon={Sparkles} label="Changes this week" value={summary.changesThisWeek} />
+        {topThreat && topThreat.score > 0 && (
+          <div className="sm:col-span-2">
+            <TopThreatCard score={topThreat} />
+          </div>
+        )}
       </div>
 
       <div>

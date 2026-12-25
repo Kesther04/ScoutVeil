@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
 import { Globe, MoreHorizontal } from "lucide-react";
 import Badge from "../../../shared/components/Badge";
+import { ThreatScoreBadge } from "../../ai-interpretation";
 import { describeSignalType } from "../../signal-monitor/labels";
 import { formatRelativeDate } from "../../../shared/utils/formatDate";
 import { describeLastScan } from "../scanStatus";
@@ -30,6 +31,7 @@ export default function CompetitorCard({ competitor }: CompetitorCardProps): Rea
             {competitor.name || competitor.domain}
           </span>
           {competitor.status === "paused" && <Badge tone="neutral">Paused</Badge>}
+          {competitor.threat && <ThreatScoreBadge threat={competitor.threat} />}
         </div>
         <p className="text-xs text-[#94A3B8] truncate mt-0.5">{competitor.domain}</p>
       </div>

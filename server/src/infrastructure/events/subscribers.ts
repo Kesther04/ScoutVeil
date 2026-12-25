@@ -1,6 +1,7 @@
 import { logger } from "../../shared/utils/logger";
 import { activeScanTypes } from "../jobs";
 import { enqueueScan } from "../queues/scan-dispatcher";
+import { enqueueThreatScore } from "../queues/threat-score.queue";
 import { alertRaised } from "./alert.events";
 import { competitorCreated, profilesChanged } from "./competitor.events";
 import { signalDetected } from "./signal.events";
@@ -19,6 +20,8 @@ export function registerEventSubscribers(): void {
     await enqueueScan({ ...competitor, scanType: "review-scan", urgent: true });
     await enqueueScan({ ...competitor, scanType: "social-scan", urgent: true });
   });
+
+  signalDetected.on(({ competitorId }) => enqueueThreatScore(competitorId));
 
   signalDetected.on((signal) => {
     if (signal.severity === "HIGH" || signal.severity === "CRITICAL") alertRaised.emit({ signal });

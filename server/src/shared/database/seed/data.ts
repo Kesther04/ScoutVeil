@@ -53,13 +53,6 @@ export interface SeedCompetitor {
     title: string;
   }[];
   reviewShifts: { daysAgo: number; event: "drop" | "rise"; summary: string; themes: string[] }[];
-  threatScores: {
-    daysAgo: number;
-    score: number;
-    level: ThreatLevel;
-    category: string;
-    reasoning: string;
-  }[];
 }
 
 /** Each competitor tells a different story, so digests and scoring have
@@ -386,23 +379,6 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
         title: "Rivalco and four other analytics tools compared",
       },
     ],
-    threatScores: [
-      {
-        daysAgo: 28,
-        score: 34,
-        level: "LOW",
-        category: "messaging",
-        reasoning: "One small homepage edit in the past month.",
-      },
-      {
-        daysAgo: 1,
-        score: 81,
-        level: "HIGH",
-        category: "pricing",
-        reasoning:
-          "Raised prices, launched an enterprise tier and is hiring enterprise sales, all within three weeks.",
-      },
-    ],
   },
   {
     name: "Beaconly",
@@ -425,6 +401,20 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
         changes: [{ kind: "content_changed", added: 1, removed: 1 }],
         removed: ["Join the waitlist"],
         added: ["Download Beaconly Mobile for iOS"],
+      },
+      {
+        daysAgo: 8,
+        pageType: "pricing",
+        severity: "HIGH",
+        summary: "New plan: Mobile ($9)",
+        changes: [{ kind: "plan_added", plan: "Mobile", price: "$9" }],
+        plansBefore: [{ name: "Team", price: "$39" }],
+        plansAfter: [
+          { name: "Team", price: "$39" },
+          { name: "Mobile", price: "$9" },
+        ],
+        removed: [],
+        added: ["Mobile", "$9 / month"],
       },
     ],
     jobs: [
@@ -513,15 +503,6 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
         title: "Beaconly launches its first iOS app",
       },
     ],
-    threatScores: [
-      {
-        daysAgo: 1,
-        score: 52,
-        level: "MEDIUM",
-        category: "product",
-        reasoning: "Months of mobile hiring have turned into a public iOS launch.",
-      },
-    ],
   },
   {
     name: "Quietstack",
@@ -557,14 +538,5 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
     posts: [],
     narrativeShifts: [],
     news: [],
-    threatScores: [
-      {
-        daysAgo: 1,
-        score: 12,
-        level: "LOW",
-        category: "messaging",
-        reasoning: "Almost no visible activity in the past month.",
-      },
-    ],
   },
 ];
