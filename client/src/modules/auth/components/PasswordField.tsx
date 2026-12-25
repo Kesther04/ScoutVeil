@@ -46,7 +46,7 @@ const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
             {error}
           </p>
         ) : hint ? (
-          <p className="text-xs text-[#565A72]">{hint}</p>
+          <p className="text-xs text-[#94A3B8]">{hint}</p>
         ) : null}
       </div>
     );

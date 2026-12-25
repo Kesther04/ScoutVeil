@@ -138,6 +138,24 @@ FRONTEND STRUCTURE
     │   │   ├── types.ts
     │   │   └── index.ts
     │   │
+    │   ├── settings/                             # Settings and Billing pages
+    │   │   ├── components/
+    │   │   │   ├── ProfileForm.tsx
+    │   │   │   ├── OrganizationForm.tsx
+    │   │   │   ├── PasswordForm.tsx
+    │   │   │   ├── OtherDevices.tsx
+    │   │   │   ├── DeleteAccount.tsx
+    │   │   │   ├── SettingsSection.tsx
+    │   │   │   └── SaveRow.tsx
+    │   │   ├── pages/
+    │   │   │   ├── SettingsPage.tsx
+    │   │   │   └── BillingPage.tsx
+    │   │   ├── hooks/
+    │   │   │   └── useSave.ts
+    │   │   ├── types.ts
+    │   │   ├── api.ts
+    │   │   └── index.ts
+    │   │
     │   ├── search/                               # Search box in the top bar
     │   │   ├── components/
     │   │   │   └── GlobalSearch.tsx
@@ -532,5 +550,11 @@ SET UP LATER (keys go in server/.env, restart the server after adding one)
 - Ask for "latest reviews for a business" and the price (none is published)
 - TRUSTPILOT_API_KEY=...
 
-None of these three has been tried with a real key yet. After adding one, check the server
+4. Payments: selling the paid plan
+   Without it: the Billing page shows the plan and usage, and says Paid isn't on sale yet.
+- Decide the price, and pick a payment provider that pays out in your country
+- Then to build: checkout, a webhook that switches Organization.plan, cancelling, invoices
+- Until then a plan can only be changed in the database (organizations.plan = 'PAID')
+
+None of the first three has been tried with a real key yet. After adding one, check the server
 log, and the Social or Reviews tab in Signal Monitor for X and Trustpilot.

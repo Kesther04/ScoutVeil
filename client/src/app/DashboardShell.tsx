@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import { Link, NavLink, Outlet, useLocation, useMatches } from "react-router-dom";
 import {
+  CreditCard,
   LayoutGrid,
+  Settings,
   Users,
   Radar,
   Fingerprint,
@@ -55,6 +57,11 @@ const primaryNav: NavItem[] = [
   { label: "OSINT", to: "/app/osint", icon: Fingerprint },
   { label: "AI Digest", to: "/app/digest", icon: Sparkles },
   { label: "Alerts", to: "/app/alerts", icon: Bell },
+];
+
+const accountNav: NavItem[] = [
+  { label: "Settings", to: "/app/settings", icon: Settings },
+  { label: "Billing", to: "/app/billing", icon: CreditCard },
 ];
 
 /* Fallback titles keyed by pathname, used when a route has no handle.
@@ -151,28 +158,16 @@ function SidebarContent({
         </button>
       </div>
 
-      <nav className="flex-1 px-3 pt-6 space-y-1">
-        {primaryNav.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === "/app"}
-              onClick={onNavigate}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
-                  isActive
-                    ? "bg-[#E8A64A]/10 text-[#F0B96B]"
-                    : "text-[#94A3B8] hover:text-[#E4E2ED] hover:bg-white/4"
-                }`
-              }
-            >
-              <Icon className="w-4 h-4" strokeWidth={1.75} />
-              {item.label}
-            </NavLink>
-          );
-        })}
+      <nav aria-label="Main" className="flex-1 min-h-0 overflow-y-auto px-3 pt-6 space-y-1">
+        {primaryNav.map((item) => (
+          <SidebarLink key={item.to} item={item} onNavigate={onNavigate} />
+        ))}
+      </nav>
+
+      <nav aria-label="Account" className="px-3 pb-4 pt-4 space-y-1">
+        {accountNav.map((item) => (
+          <SidebarLink key={item.to} item={item} onNavigate={onNavigate} />
+        ))}
       </nav>
 
       <div className="px-4 pb-5 pt-4 border-t border-white/5">
@@ -184,6 +179,27 @@ function SidebarContent({
         </div>
       </div>
     </>
+  );
+}
+
+function SidebarLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
+  const Icon = item.icon;
+  return (
+    <NavLink
+      to={item.to}
+      end={item.to === "/app"}
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
+          isActive
+            ? "bg-[#E8A64A]/10 text-[#F0B96B]"
+            : "text-[#94A3B8] hover:text-[#E4E2ED] hover:bg-white/4"
+        }`
+      }
+    >
+      <Icon className="w-4 h-4" strokeWidth={1.75} />
+      {item.label}
+    </NavLink>
   );
 }
 

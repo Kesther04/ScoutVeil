@@ -6,6 +6,7 @@ import {
   clearAuthCookies,
   COOKIE_NAMES,
 } from "../../shared/utils/cookies";
+import { getUserId } from "../../shared/utils/auth";
 import { AppError } from "../../shared/utils/appError";
 
 /** Sets cookies and shapes the body to match `AuthResponse` on the frontend. */
@@ -52,6 +53,34 @@ export const authController = {
     if (!req.user) throw new AppError("You need to be signed in to do that.", 401);
     const user = await authService.me(req.user.sub);
     res.status(200).json({ user });
+  },
+
+  async updateProfile(req: Request, res: Response) {
+    const user = await authService.updateProfile(getUserId(req), req.body);
+    res.status(200).json({ user });
+  },
+
+  async changePassword(req: Request, res: Response) {
+    const session = await authService.changePassword(
+      getUserId(req),
+      req.body,
+      req.cookies?.[COOKIE_NAMES.REFRESH_COOKIE]
+    );
+    return respondWithSession(res, session);
+  },
+
+  async logoutOthers(req: Request, res: Response) {
+    const session = await authService.logoutOthers(
+      getUserId(req),
+      req.cookies?.[COOKIE_NAMES.REFRESH_COOKIE]
+    );
+    return respondWithSession(res, session);
+  },
+
+  async deleteAccount(req: Request, res: Response) {
+    await authService.deleteAccount(getUserId(req), req.body.confirmation);
+    clearAuthCookies(res);
+    res.status(200).json({ message: "Your account has been deleted." });
   },
 
   async forgotPassword(req: Request, res: Response) {

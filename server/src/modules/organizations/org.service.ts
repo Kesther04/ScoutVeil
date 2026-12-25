@@ -16,6 +16,7 @@ export const orgService = {
       role: tenant.role,
       competitorCount: org._count.competitors,
       competitorLimit: COMPETITOR_LIMITS[org.plan],
+      planLimits: COMPETITOR_LIMITS,
       createdAt: org.createdAt.toISOString(),
     };
   },

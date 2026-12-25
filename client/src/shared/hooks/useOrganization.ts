@@ -8,6 +8,8 @@ export type Organization = {
   role: "OWNER" | "ADMIN" | "MEMBER";
   competitorCount: number;
   competitorLimit: number;
+  /** What each plan allows. */
+  planLimits: Record<"FREE" | "PAID", number>;
   createdAt: string;
 };
 

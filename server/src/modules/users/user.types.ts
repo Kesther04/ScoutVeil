@@ -42,4 +42,13 @@ export interface CompleteProfileInput {
   companyName: string;
 }
 
+export interface UpdateProfileInput {
+  fullName: string;
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export type { AuthProvider, Role };

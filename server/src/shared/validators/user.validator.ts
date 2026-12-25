@@ -34,3 +34,22 @@ export const resetPasswordSchema = z.object({
   token: z.string().min(1, "Missing reset token."),
   password,
 });
+
+export const updateProfileSchema = z.object({
+  fullName: z.string().trim().min(1, "Full name is required.").max(120, "That name is too long."),
+});
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password."),
+    newPassword: password,
+  })
+  .refine(({ currentPassword, newPassword }) => currentPassword !== newPassword, {
+    path: ["newPassword"],
+    message: "Choose a password you aren't using now.",
+  });
+
+/** Someone who signs in with Google has no password, so they type their email. */
+export const deleteAccountSchema = z.object({
+  confirmation: z.string().min(1, "Fill this in to confirm."),
+});

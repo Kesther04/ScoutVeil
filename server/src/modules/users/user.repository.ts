@@ -74,6 +74,32 @@ export const userRepository = {
     return prisma.user.update({ where: { id }, data: { passwordHash } });
   },
 
+  updateProfile(id: string, fullName: string): Promise<User> {
+    return prisma.user.update({ where: { id }, data: { fullName } });
+  },
+
+  /** Removes a user and, if nobody else is in it, their organization with
+   *  everything it collected. */
+  deleteAccount({ id, organizationId, role }: User): Promise<"deleted" | "last_owner"> {
+    return prisma.$transaction(async (tx) => {
+      // Two owners leaving at once must not both count the other one
+      await tx.$queryRaw`SELECT id FROM organizations WHERE id = ${organizationId} FOR UPDATE`;
+      const others = { organizationId, id: { not: id } };
+      if ((await tx.user.count({ where: others })) === 0) {
+        await tx.organization.delete({ where: { id: organizationId } });
+        return "deleted";
+      }
+      if (
+        role === "OWNER" &&
+        (await tx.user.count({ where: { ...others, role: "OWNER" } })) === 0
+      ) {
+        return "last_owner";
+      }
+      await tx.user.delete({ where: { id } });
+      return "deleted";
+    });
+  },
+
   // ── Refresh tokens ──────────────────────────────
   saveRefreshToken(userId: string, tokenHash: string, expiresAt: Date): Promise<RefreshToken> {
     return prisma.refreshToken.create({ data: { userId, tokenHash, expiresAt } });
@@ -109,6 +135,14 @@ export const userRepository = {
     });
   },
 
+  /** Signs a user out everywhere at their own request. Deleted, not revoked:
+   *  a revoked token that turns up again is taken for a stolen one and ends
+   *  every session, including the one they start next. */
+  async deleteRefreshTokens(userId: string): Promise<void> {
+    await prisma.refreshToken.deleteMany({ where: { userId } });
+  },
+
+  /** For when a token may have been stolen. */
   async revokeAllRefreshTokens(userId: string): Promise<void> {
     await prisma.$transaction([
       prisma.refreshToken.updateMany({

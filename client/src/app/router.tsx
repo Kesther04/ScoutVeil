@@ -9,10 +9,10 @@ import { DashboardPage } from "../modules/dashboard";
 import { CompetitorsPage, CompetitorDetailsPage } from "../modules/competitors";
 import { AlertsPage, DigestPage } from "../modules/ai-interpretation";
 import { OsintPage } from "../modules/osint";
+import { BillingPage, SettingsPage } from "../modules/settings";
 import { SignalMonitorPage, ChangeHistoryPage } from "../modules/signal-monitor";
 
 const comingSoonPaths = ["/terms", "/privacy"];
-const comingSoonAppPaths = ["/app/settings", "/app/billing"];
 
 export const router = createBrowserRouter([
   {
@@ -28,7 +28,6 @@ export const router = createBrowserRouter([
       {
         element: <ProtectedRoute />,
         children: [
-          ...comingSoonAppPaths.map((path) => ({ path, element: <Fallback /> })),
           {
             element: <DashboardShell />,
             children: [
@@ -80,6 +79,16 @@ export const router = createBrowserRouter([
                   title: "Alerts",
                   subtitle: "Important changes and what to do about them",
                 },
+              },
+              {
+                path: "/app/settings",
+                element: <SettingsPage />,
+                handle: { title: "Settings", subtitle: "Your account and organization" },
+              },
+              {
+                path: "/app/billing",
+                element: <BillingPage />,
+                handle: { title: "Billing", subtitle: "Your plan and what it includes" },
               },
             ],
           },

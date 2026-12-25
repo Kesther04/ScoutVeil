@@ -8,6 +8,8 @@ export interface OrganizationDTO {
   role: Role;
   competitorCount: number;
   competitorLimit: number;
+  /** What each plan allows, to compare them. */
+  planLimits: Record<Plan, number>;
   createdAt: string;
 }
 

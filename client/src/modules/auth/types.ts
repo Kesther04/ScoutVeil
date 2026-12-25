@@ -47,6 +47,20 @@ export interface ResetPasswordPayload {
   password: string;
 }
 
+export interface UpdateProfilePayload {
+  fullName: string;
+}
+
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface DeleteAccountPayload {
+  /** The password, or the email of an account that signs in with Google. */
+  confirmation: string;
+}
+
 export interface CompleteProfilePayload {
   companyName: string;
 }

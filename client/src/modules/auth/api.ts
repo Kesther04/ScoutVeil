@@ -1,11 +1,14 @@
 import { apiClient } from "../../services/client";
 import {
+  type ChangePasswordPayload,
   type CompleteProfilePayload,
+  type DeleteAccountPayload,
   type ForgotPasswordPayload,
   type GoogleAuthPayload,
   type LoginPayload,
   type RegisterPayload,
   type ResetPasswordPayload,
+  type UpdateProfilePayload,
 } from "./types";
 
 export const authApi = {
@@ -41,6 +44,26 @@ export const authApi = {
 
   me: async () => {
     const response = await apiClient.get("/auth/me");
+    return response.data;
+  },
+
+  updateProfile: async (payload: UpdateProfilePayload) => {
+    const response = await apiClient.patch("/auth/me", payload);
+    return response.data;
+  },
+
+  changePassword: async (payload: ChangePasswordPayload) => {
+    const response = await apiClient.post("/auth/change-password", payload);
+    return response.data;
+  },
+
+  logoutOthers: async () => {
+    const response = await apiClient.post("/auth/logout-others");
+    return response.data;
+  },
+
+  deleteAccount: async (payload: DeleteAccountPayload) => {
+    const response = await apiClient.delete("/auth/me", { data: payload });
     return response.data;
   },
 

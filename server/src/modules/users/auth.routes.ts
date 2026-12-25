@@ -14,6 +14,9 @@ import {
   completeProfileSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  updateProfileSchema,
+  changePasswordSchema,
+  deleteAccountSchema,
 } from "../../shared/validators/user.validator";
 
 const router = Router();
@@ -53,6 +56,34 @@ router.post(
 );
 
 router.get("/me", sessionRateLimiter, requireAuth, asyncHandler(authController.me));
+router.patch(
+  "/me",
+  sessionRateLimiter,
+  requireAuth,
+  validate(updateProfileSchema),
+  asyncHandler(authController.updateProfile)
+);
+// Both check the password, so they get the limit that stops guessing
+router.delete(
+  "/me",
+  authRateLimiter,
+  requireAuth,
+  validate(deleteAccountSchema),
+  asyncHandler(authController.deleteAccount)
+);
+router.post(
+  "/change-password",
+  authRateLimiter,
+  requireAuth,
+  validate(changePasswordSchema),
+  asyncHandler(authController.changePassword)
+);
+router.post(
+  "/logout-others",
+  sessionRateLimiter,
+  requireAuth,
+  asyncHandler(authController.logoutOthers)
+);
 router.post("/logout", sessionRateLimiter, asyncHandler(authController.logout));
 
 router.post("/refresh", sessionRateLimiter, asyncHandler(authController.refreshToken));

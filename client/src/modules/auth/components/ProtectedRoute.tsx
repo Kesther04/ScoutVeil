@@ -6,7 +6,7 @@ import { useAuth } from "../hooks/useAuth";
 /** Renders its child routes only for a signed-in user with a finished
  *  profile. Nothing below it mounts, or calls the API, until that's known. */
 export default function ProtectedRoute(): ReactElement {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, notice } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -19,7 +19,11 @@ export default function ProtectedRoute(): ReactElement {
 
   if (!user) {
     return (
-      <Navigate to="/auth/login" replace state={{ from: location.pathname + location.search }} />
+      <Navigate
+        to="/auth/login"
+        replace
+        state={notice ? { notice } : { from: location.pathname + location.search }}
+      />
     );
   }
 

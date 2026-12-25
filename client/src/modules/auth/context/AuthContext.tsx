@@ -16,12 +16,15 @@ import {
 import { authApi } from "../api";
 import type {
   AuthResponse,
+  ChangePasswordPayload,
   CompleteProfilePayload,
+  DeleteAccountPayload,
   ForgotPasswordPayload,
   GoogleAuthPayload,
   LoginPayload,
   RegisterPayload,
   ResetPasswordPayload,
+  UpdateProfilePayload,
   User,
 } from "../types";
 import { AuthContext, type AuthContextType } from "./authContextValue";
@@ -32,10 +35,12 @@ import { AuthContext, type AuthContextType } from "./authContextValue";
 export function AuthProvider({ children }: { children: ReactNode }): ReactElement {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [notice, setNotice] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const startSession = useCallback(({ user, tokens }: AuthResponse) => {
     setAccessToken(tokens.accessToken);
+    setNotice(null);
     setUser(user);
   }, []);
 
@@ -76,6 +81,29 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
     [navigate]
   );
 
+  const updateProfile = useCallback(async (payload: UpdateProfilePayload) => {
+    const { user } = await authApi.updateProfile(payload);
+    setUser(user);
+  }, []);
+
+  const changePassword = useCallback(
+    async (payload: ChangePasswordPayload) => startSession(await authApi.changePassword(payload)),
+    [startSession]
+  );
+
+  const logoutOthers = useCallback(
+    async () => startSession(await authApi.logoutOthers()),
+    [startSession]
+  );
+
+  const deleteAccount = useCallback(async (payload: DeleteAccountPayload) => {
+    const { message } = await authApi.deleteAccount(payload);
+    clearAccessToken();
+    // ProtectedRoute takes it from here, and passes the notice on
+    setNotice(message);
+    setUser(null);
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
@@ -103,23 +131,33 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
       user,
       isAuthenticated: user !== null,
       isLoading,
+      notice,
       login,
       register,
       continueWithGoogle,
       completeProfile,
       forgotPassword,
       resetPassword,
+      updateProfile,
+      changePassword,
+      logoutOthers,
+      deleteAccount,
       logout,
     }),
     [
       user,
       isLoading,
+      notice,
       login,
       register,
       continueWithGoogle,
       completeProfile,
       forgotPassword,
       resetPassword,
+      updateProfile,
+      changePassword,
+      logoutOthers,
+      deleteAccount,
       logout,
     ]
   );

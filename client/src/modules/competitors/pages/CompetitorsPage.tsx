@@ -1,5 +1,6 @@
 // src/modules/competitors/pages/CompetitorsPage.tsx
 import type { ReactElement } from "react";
+import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import Button from "../../../shared/components/Button";
 import { useAddCompetitor } from "../hooks/useAddCompetitor";
@@ -21,6 +22,14 @@ export default function CompetitorsPage(): ReactElement {
             : `${competitors.length}${limit === undefined ? "" : ` of ${limit}`} tracked ${
                 (limit ?? competitors.length) === 1 ? "competitor" : "competitors"
               }`}
+          {isAtLimit && organization?.plan === "FREE" && (
+            <>
+              {". "}
+              <Link to="/app/billing" className="text-[#F0B96B] hover:underline underline-offset-2">
+                Compare plans
+              </Link>
+            </>
+          )}
         </p>
         <Button
           onClick={openAddCompetitor}

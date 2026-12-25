@@ -6,13 +6,15 @@ import { sendPasswordResetEmail } from "../../shared/utils/email";
 import { userRepository } from "./user.repository";
 import {
   toPublicUser,
+  type ChangePasswordInput,
   type CompleteProfileInput,
   type LoginInput,
   type RegisterInput,
+  type UpdateProfileInput,
 } from "./user.types";
 import { verifyGoogleCredential } from "./jwt.strategy";
 import { logger } from "../../shared/utils/logger";
-import type { User as PrismaUser } from "@prisma/client";
+import type { RefreshToken, User as PrismaUser } from "@prisma/client";
 
 /** How long a just-rotated refresh token still works. Covers two tabs (or a
  *  double-mounted React effect) refreshing with the same cookie at once. */
@@ -23,6 +25,12 @@ function buildTokens(user: PrismaUser) {
   const accessToken = signAccessToken({ sub: user.id, email: user.email, role: user.role });
   const refresh = generateOpaqueToken();
   return { accessToken, refreshTokenRaw: refresh.raw, refreshTokenHash: refresh.hash };
+}
+
+/** Whether "Remember me" was ticked when this session began. */
+function isRemembered({ createdAt, expiresAt }: RefreshToken): boolean {
+  const ttlDays = (expiresAt.getTime() - createdAt.getTime()) / DAY_MS;
+  return ttlDays > env.REFRESH_TOKEN_TTL_DAYS + 0.5;
 }
 
 export const authService = {
@@ -90,6 +98,63 @@ export const authService = {
     return toPublicUser(user);
   },
 
+  async updateProfile(userId: string, input: UpdateProfileInput) {
+    await this.me(userId);
+    return toPublicUser(await userRepository.updateProfile(userId, input.fullName));
+  },
+
+  /** Signs out every other device too: a password is often changed because
+   *  someone else may know it. */
+  async changePassword(userId: string, input: ChangePasswordInput, refreshTokenRaw?: string) {
+    const user = await userRepository.findById(userId);
+    if (!user) throw new AppError("Account not found.", 404);
+    if (!user.passwordHash) {
+      throw new AppError("You sign in with Google, so there's no password to change.", 409);
+    }
+    if (!(await comparePassword(input.currentPassword, user.passwordHash))) {
+      const message = "That isn't your current password.";
+      throw new AppError(message, 422, { currentPassword: message });
+    }
+
+    await userRepository.updatePassword(userId, await hashPassword(input.newPassword));
+    return this.logoutOthers(userId, refreshTokenRaw);
+  },
+
+  /** Ends every session and starts a new one for the device that asked. */
+  async logoutOthers(userId: string, refreshTokenRaw?: string) {
+    const user = await userRepository.findById(userId);
+    if (!user) throw new AppError("Account not found.", 404);
+
+    const current = refreshTokenRaw
+      ? await userRepository.findRefreshToken(hashOpaqueToken(refreshTokenRaw))
+      : null;
+    await userRepository.deleteRefreshTokens(userId);
+    return this.issueSession(user, current?.userId === userId && isRemembered(current));
+  },
+
+  /** `confirmation` is the password or, without one, the account's email. */
+  async deleteAccount(userId: string, confirmation: string) {
+    const user = await userRepository.findById(userId);
+    if (!user) throw new AppError("Account not found.", 404);
+
+    const isConfirmed = user.passwordHash
+      ? await comparePassword(confirmation, user.passwordHash)
+      : confirmation.trim().toLowerCase() === user.email;
+    if (!isConfirmed) {
+      const message = user.passwordHash
+        ? "That isn't your password."
+        : "That isn't this account's email.";
+      throw new AppError(message, 422, { confirmation: message });
+    }
+
+    if ((await userRepository.deleteAccount(user)) === "last_owner") {
+      throw new AppError(
+        "You're the only owner, and other people still use this organization.",
+        409
+      );
+    }
+  },
+
   async forgotPassword(email: string) {
     const user = await userRepository.findByEmail(email);
     // Always respond the same way whether or not the account exists, so we
@@ -120,7 +185,7 @@ export const authService = {
     const passwordHash = await hashPassword(newPassword);
     await userRepository.updatePassword(record.userId, passwordHash);
     await userRepository.markPasswordResetUsed(record.id);
-    await userRepository.revokeAllRefreshTokens(record.userId); // sign out everywhere
+    await userRepository.deleteRefreshTokens(record.userId); // sign out everywhere
   },
 
   async logout(refreshTokenRaw?: string) {
@@ -165,10 +230,7 @@ export const authService = {
     await userRepository.rotateRefreshToken(tokenHash);
 
     // Keep the session length the user picked at login.
-    const originalTtlDays =
-      (existingToken.expiresAt.getTime() - existingToken.createdAt.getTime()) / DAY_MS;
-    const rememberMe = originalTtlDays > env.REFRESH_TOKEN_TTL_DAYS + 0.5;
-    return this.issueSession(user, rememberMe);
+    return this.issueSession(user, isRemembered(existingToken));
   },
 
   /** Shared by register/login/google/refresh: mints tokens + persists the refresh token. */
