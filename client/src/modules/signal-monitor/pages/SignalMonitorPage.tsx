@@ -4,11 +4,13 @@ import Tabs from "../../../shared/components/Tabs";
 import { useQueryParams } from "../../../shared/hooks/useQueryParams";
 import CompetitorFilter from "../components/CompetitorFilter";
 import JobsTab from "../components/jobs/JobsTab";
+import ReviewsTab from "../components/reviews/ReviewsTab";
 import WebsiteTab from "../components/website/WebsiteTab";
 
 const TABS = [
   { id: "website", label: "Website", Panel: WebsiteTab },
   { id: "jobs", label: "Hiring", Panel: JobsTab },
+  { id: "reviews", label: "Reviews", Panel: ReviewsTab },
 ] as const;
 
 export default function SignalMonitorPage(): ReactElement {
@@ -35,7 +37,7 @@ export default function SignalMonitorPage(): ReactElement {
         label="Signal type"
         tabs={[...TABS]}
         active={id}
-        onChange={(tab) => setParams({ tab, department: "", status: "", page: "" })}
+        onChange={(tab) => setParams({ tab, department: "", status: "", tone: "", page: "" })}
       />
       <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`} className="pt-6">
         <Panel competitorId={competitorId} />

@@ -2,7 +2,7 @@ import { logger } from "../../shared/utils/logger";
 import { activeScanTypes } from "../jobs";
 import { enqueueScan } from "../queues/scan-dispatcher";
 import { alertRaised } from "./alert.events";
-import { competitorCreated } from "./competitor.events";
+import { competitorCreated, profilesChanged } from "./competitor.events";
 import { signalDetected } from "./signal.events";
 
 /** Everything that reacts to an event, in one place. Called once per process. */
@@ -12,6 +12,11 @@ export function registerEventSubscribers(): void {
     for (const scanType of activeScanTypes) {
       await enqueueScan({ competitorId, organizationId, scanType, urgent: true });
     }
+  });
+
+  // What the scans of those pages were waiting for.
+  profilesChanged.on(async (competitor) => {
+    await enqueueScan({ ...competitor, scanType: "review-scan", urgent: true });
   });
 
   signalDetected.on((signal) => {

@@ -1,8 +1,9 @@
 import type { ScanRun } from "@prisma/client";
-import { competitorCreated } from "../../infrastructure/events/competitor.events";
+import { competitorCreated, profilesChanged } from "../../infrastructure/events/competitor.events";
 import { COMPETITOR_LIMITS } from "../../shared/constants/planLimits";
 import { AppError } from "../../shared/utils/appError";
 import type { TenantContext } from "../../shared/utils/auth";
+import type { Profiles } from "../../shared/utils/profiles";
 import type { WebsitePageType } from "../../shared/utils/domainParser";
 import { changelogService } from "../signal-monitor/change-log/changelog.service";
 import type { SignalTypeSlug } from "../signal-monitor/change-log/changelog.types";
@@ -70,7 +71,14 @@ export const competitorService = {
       ...(input.name ? { name: input.name } : {}),
       ...(input.status ? { status: input.status === "paused" ? "PAUSED" : "ACTIVE" } : {}),
     });
-    return this.getCompetitorById(id, organizationId);
+    if (input.profiles) {
+      await competitorRepository.setProfiles(id, organizationId, input.profiles);
+    }
+    const competitor = await this.getCompetitorById(id, organizationId);
+    if (input.profiles && competitor.status === "active") {
+      profilesChanged.emit({ competitorId: id, organizationId });
+    }
+    return competitor;
   },
 
   async removeCompetitor(id: string, organizationId: string): Promise<void> {
@@ -126,6 +134,7 @@ function toCompetitorDTO(
     name: competitor.name,
     status: competitor.status === "PAUSED" ? "paused" : "active",
     addedAt: competitor.createdAt.toISOString(),
+    profiles: competitor.profiles as Profiles,
     lastChangeAt: latest?.detectedAt.toISOString() ?? null,
     lastChangeSummary: latest?.summary ?? null,
     lastChangeType: (latest?.signalType.toLowerCase() as SignalTypeSlug | undefined) ?? null,

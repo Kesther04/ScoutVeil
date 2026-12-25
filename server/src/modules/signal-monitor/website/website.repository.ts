@@ -1,6 +1,7 @@
 import type { Prisma, Signal, WebsiteSnapshot } from "@prisma/client";
 import { prisma } from "../../../shared/database";
 import type { WebsitePageType } from "../../../shared/utils/domainParser";
+import type { Profiles } from "../../../shared/utils/profiles";
 import { changelogRepository } from "../change-log/changelog.repository";
 import type { PageChange } from "./website.differ";
 import type { ScanTarget, SnapshotStructure } from "./website.types";
@@ -36,6 +37,17 @@ export const websiteRepository = {
       select: { rawContent: true },
     });
     return snapshots.map((snapshot) => snapshot.rawContent);
+  },
+
+  /** Keeps what's already known: the user may have corrected it. Returns
+   *  whether anything was new. */
+  async addProfiles(competitorId: string, found: Profiles): Promise<boolean> {
+    const sites = Object.keys(found);
+    if (sites.length === 0) return false;
+    const updated = await prisma.$executeRaw`
+      UPDATE "competitors" SET "profiles" = ${JSON.stringify(found)}::jsonb || "profiles"
+      WHERE "id" = ${competitorId} AND NOT "profiles" ?& ${sites}::text[]`;
+    return updated > 0;
   },
 
   /** Notes that a scan still found this snapshot's content. */

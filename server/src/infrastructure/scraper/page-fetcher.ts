@@ -35,6 +35,9 @@ export type FetchedPage = {
   links: PageLink[];
   /** Addresses of iframes and scripts, which show what a page embeds. */
   embeds: string[];
+  /** schema.org data the page publishes for search engines, as JSON-LD. Only
+   *  with the `structuredData` option. */
+  structuredData?: unknown[];
   screenshot?: Buffer;
 };
 
@@ -49,7 +52,13 @@ export type PageFailure = {
 
 export type PageResult = FetchedPage | PageFailure;
 
-type FetchOptions = { screenshot?: boolean };
+type FetchOptions = {
+  screenshot?: boolean;
+  structuredData?: boolean;
+  /** One visit from our own address: no proxy and no second try. For sites that
+   *  don't like being read, where a "no" has to be taken as one. */
+  once?: boolean;
+};
 
 const RETRYABLE: ReadonlySet<PageFailureReason> = new Set([
   "network",
@@ -71,11 +80,12 @@ const CHALLENGE_PATTERN =
  *  a reason, so one bad site can't take down the job that asked for it. */
 export async function fetchPage(url: string, options: FetchOptions = {}): Promise<PageResult> {
   let result: PageResult = fail(url, "browser", "No attempt was made");
+  const maxAttempts = options.once ? 1 : scraperConfig.maxAttempts;
 
-  for (let attempt = 1; attempt <= scraperConfig.maxAttempts; attempt++) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     if (attempt > 1) await sleep(scraperConfig.retryDelayMs * (attempt - 1));
 
-    const proxy = proxyRotator.next();
+    const proxy = options.once ? null : proxyRotator.next();
     result = await attemptFetch(url, proxy, options);
     if (result.ok) return result;
 
@@ -194,6 +204,7 @@ async function visitPage(
     .waitForLoadState("networkidle", { timeout: scraperConfig.settleTimeoutMs })
     .catch(() => undefined); // Pages with constant polling never go idle
 
+  const structuredData = options.structuredData ? await readStructuredData(page) : undefined;
   const content = await readPage(page);
   const failure = classifyResponse(url, response.status(), content.title, content.text);
   if (failure) return failure;
@@ -204,6 +215,7 @@ async function visitPage(
     finalUrl: page.url(),
     status: response.status(),
     ...content,
+    ...(structuredData ? { structuredData } : {}),
     ...(options.screenshot ? { screenshot: await page.screenshot() } : {}),
   };
 }
@@ -253,6 +265,45 @@ async function readPage(page: Page): Promise<PageContent> {
     },
     { noise: NOISE_SELECTORS, rotating: ROTATING_SELECTORS }
   );
+}
+
+/** Collects JSON-LD blocks, and reviews marked up in the HTML itself
+ *  (microdata) in the same form. */
+async function readStructuredData(page: Page): Promise<unknown[]> {
+  const { blocks, marked } = await page.evaluate(() => {
+    const propsOf = (item: Element) => {
+      const props: Record<string, string> = {};
+      item.querySelectorAll("[itemprop]").forEach((element) => {
+        const name = element.getAttribute("itemprop") ?? "";
+        const value =
+          element.getAttribute("content") ??
+          element.getAttribute("datetime") ??
+          (element as HTMLElement).innerText;
+        if (value && !(name in props)) props[name] = value.trim();
+      });
+      return props;
+    };
+    return {
+      blocks: [...document.querySelectorAll('script[type="application/ld+json"]')].map(
+        (script) => script.textContent ?? ""
+      ),
+      marked: [...document.querySelectorAll('[itemtype$="schema.org/Review"]')].map((item) => ({
+        "@type": "Review",
+        "@id": item.id || undefined,
+        ...propsOf(item),
+      })),
+    };
+  });
+  return [
+    ...blocks.flatMap((block): unknown[] => {
+      try {
+        return [JSON.parse(block)];
+      } catch {
+        return []; // Sites do publish broken blocks
+      }
+    }),
+    ...marked,
+  ];
 }
 
 async function landedOnPublicHost(response: Response, usesProxy: boolean): Promise<boolean> {

@@ -75,6 +75,59 @@ export type DepartmentMix = {
   weeks: { weekEnding: string; counts: Record<string, number> }[];
 };
 
+export type ReviewSource = "g2" | "capterra" | "trustpilot";
+
+export type Review = {
+  id: string;
+  competitorId: string;
+  competitorName: string;
+  source: ReviewSource;
+  url: string | null;
+  /** Out of 5. */
+  rating: number | null;
+  /** -1 to 1. */
+  sentiment: number | null;
+  title: string | null;
+  /** Empty when the source only lets it be kept for a while. */
+  content: string;
+  complaints: string[];
+  praise: string[];
+  reviewedAt: string | null;
+};
+
+export type ReviewPage = { items: Review[]; total: number };
+
+export type ReviewSourceStatus =
+  | "waiting"
+  | "read"
+  | "no_profile"
+  | "needs_key"
+  | "blocked"
+  | "resting"
+  | "not_allowed"
+  | "failed";
+
+export type ReviewTrendPoint = {
+  date: string;
+  /** Average of the 30 days before. Null without reviews. */
+  sentiment: number | null;
+  reviews: number;
+};
+
+export type ReviewSummary = {
+  competitorId: string;
+  competitorName: string;
+  total: number;
+  averageRating: number | null;
+  /** Last 30 days, and the 90 days before. -1 to 1. */
+  sentiment: number | null;
+  usualSentiment: number | null;
+  trend: ReviewTrendPoint[];
+  complaints: { theme: string; count: number }[];
+  praise: { theme: string; count: number }[];
+  sources: { source: ReviewSource; status: ReviewSourceStatus; url: string | null }[];
+};
+
 export type SignalType =
   | "website"
   | "job_posting"

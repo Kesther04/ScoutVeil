@@ -1,5 +1,6 @@
 import type { Competitor, CompetitorStatus, Prisma, ScanRun } from "@prisma/client";
 import { prisma } from "../../shared/database";
+import type { Profiles } from "../../shared/utils/profiles";
 import { withLatestChange, type CompetitorWithLatestChange } from "./competitor.types";
 
 export type CreateCompetitorResult =
@@ -61,6 +62,13 @@ export const competitorRepository = {
     data: { name?: string; status?: CompetitorStatus }
   ): Promise<Prisma.BatchPayload> {
     return prisma.competitor.updateMany({ where: { id, organizationId }, data });
+  },
+
+  /** Changes only the given ones, so a scan adding others isn't undone. */
+  setProfiles(id: string, organizationId: string, profiles: Profiles): Promise<number> {
+    return prisma.$executeRaw`
+      UPDATE "competitors" SET "profiles" = "profiles" || ${JSON.stringify(profiles)}::jsonb
+      WHERE "id" = ${id} AND "organizationId" = ${organizationId}`;
   },
 
   remove(id: string, organizationId: string): Promise<Prisma.BatchPayload> {

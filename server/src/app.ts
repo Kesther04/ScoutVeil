@@ -9,7 +9,7 @@ import { errorMiddleware } from "./shared/middlewares/error.middleware";
 import { osintRoutes } from "./modules/osint";
 import { orgRoutes } from "./modules/organizations";
 import { AppError } from "./shared/utils/appError";
-import { historyRoutes, jobRoutes, websiteRoutes } from "./modules/signal-monitor";
+import { historyRoutes, jobRoutes, reviewRoutes, websiteRoutes } from "./modules/signal-monitor";
 
 const app = express();
 
@@ -57,6 +57,7 @@ app.use("/competitors", competitorRouter);
 app.use("/dashboard", dashboardRoutes);
 app.use("/signals/website", websiteRoutes);
 app.use("/signals/jobs", jobRoutes);
+app.use("/signals/reviews", reviewRoutes);
 app.use("/signals/history", historyRoutes);
 app.use("/osint", osintRoutes);
 

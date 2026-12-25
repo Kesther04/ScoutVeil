@@ -16,6 +16,7 @@ const PER_PAGE = 50;
 const DETECTED_TYPES = [
   "website",
   "job_posting",
+  "review",
   "subdomain",
   "ssl",
   "dns",

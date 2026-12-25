@@ -158,6 +158,9 @@ model Competitor {
   name           String
   domain         String
   status         CompetitorStatus @default(ACTIVE)
+  /// Their pages on other sites, by site: { "g2": "https://..." }. Found on
+  /// their homepage, or filled in by the user. Null: the user said there's none.
+  profiles       Json             @default("{}")
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
@@ -284,15 +287,22 @@ model Review {
   competitorId   String
   organizationId String
   source         String // "g2" | "capterra" | "trustpilot"
-  rating         Float?
-  sentimentScore Float?
+  /// Identifies the review on its source. Who wrote it is never kept.
+  externalId     String
+  url            String?
+  rating         Float? // out of 5
+  sentimentScore Float? // -1 to 1
+  /// Recurring topics it raises: { complaints: string[], praise: string[] }
+  themes         Json?
+  title          String?
   content        String    @db.Text
   reviewedAt     DateTime?
   scannedAt      DateTime  @default(now())
 
   competitor Competitor @relation(fields: [competitorId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
-  @@index([competitorId, source])
+  @@unique([competitorId, source, externalId])
+  @@index([competitorId, reviewedAt])
   @@index([organizationId])
   @@map("reviews")
 }

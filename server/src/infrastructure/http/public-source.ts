@@ -31,6 +31,8 @@ type SourceOptions = {
   maxBytes?: number;
   /** Content type to ask for, where a service insists on one. */
   accept?: string;
+  /** Sent with every request, but never to another host. For API keys. */
+  headers?: () => Record<string, string>;
   /** Tries per request. Use 1 where every request counts against a quota. */
   attempts?: number;
   /** For lookup services that hand over to whoever holds the record. */
@@ -39,7 +41,7 @@ type SourceOptions = {
 
 const ATTEMPTS = 2;
 const MAX_REDIRECTS = 4;
-const USER_AGENT = "Mozilla/5.0 (compatible; ScoutVeil/1.0)";
+export const USER_AGENT = "Mozilla/5.0 (compatible; ScoutVeil/1.0)";
 
 /** A public service we read from. Requests can only go to its own host, so
  *  whatever ends up in a path or parameter can't send them anywhere else. */
@@ -88,7 +90,11 @@ export class PublicSource {
       const response = await fetch(url, {
         signal,
         redirect: "manual",
-        headers: { "User-Agent": USER_AGENT, Accept: this.options.accept ?? "*/*" },
+        headers: {
+          "User-Agent": USER_AGENT,
+          Accept: this.options.accept ?? "*/*",
+          ...(url.hostname === start.hostname ? this.options.headers?.() : {}),
+        },
       });
       const location = response.headers.get("location");
       if (response.status >= 300 && response.status < 400 && location) {

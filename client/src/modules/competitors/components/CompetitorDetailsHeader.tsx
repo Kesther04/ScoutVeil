@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ReactElement } from "react";
-import { ArrowLeft, Globe, Pause, Play, Trash2 } from "lucide-react";
+import { ArrowLeft, Globe, Link2, Pause, Play, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getErrorMessage } from "../../../services/http";
 import Badge from "../../../shared/components/Badge";
@@ -8,20 +8,24 @@ import Button from "../../../shared/components/Button";
 import Modal from "../../../shared/components/Modal";
 import { formatDate } from "../../../shared/utils/formatDate";
 import { describeLastScan, listScanProblems } from "../scanStatus";
-import type { Competitor } from "../types";
+import type { Competitor, UpdateCompetitorPayload } from "../types";
+import ProfilesForm from "./ProfilesForm";
 
 type CompetitorDetailsHeaderProps = {
   competitor: Competitor;
   onTogglePause: () => Promise<void>;
   onRemove: () => Promise<void>;
+  onSaveProfiles: (profiles: NonNullable<UpdateCompetitorPayload["profiles"]>) => Promise<void>;
 };
 
 export default function CompetitorDetailsHeader({
   competitor,
   onTogglePause,
   onRemove,
+  onSaveProfiles,
 }: CompetitorDetailsHeaderProps): ReactElement {
   const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
+  const [isEditingProfiles, setIsEditingProfiles] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isActive = competitor.status === "active";
@@ -65,7 +69,11 @@ export default function CompetitorDetailsHeader({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => setIsEditingProfiles(true)}>
+            <Link2 className="w-3.5 h-3.5" />
+            Public pages
+          </Button>
           <Button
             variant="secondary"
             size="sm"
@@ -94,6 +102,22 @@ export default function CompetitorDetailsHeader({
       ))}
 
       {error && !isConfirmingRemoval && <p className="text-xs text-[#E85A4A]">{error}</p>}
+
+      <Modal
+        isOpen={isEditingProfiles}
+        onClose={() => setIsEditingProfiles(false)}
+        title="Public pages"
+        subtitle={`Where to find ${competitor.name} on other sites. Links on their homepage are filled in for you.`}
+      >
+        <ProfilesForm
+          profiles={competitor.profiles}
+          onCancel={() => setIsEditingProfiles(false)}
+          onSave={async (profiles) => {
+            await onSaveProfiles(profiles);
+            setIsEditingProfiles(false);
+          }}
+        />
+      </Modal>
 
       <Modal
         isOpen={isConfirmingRemoval}

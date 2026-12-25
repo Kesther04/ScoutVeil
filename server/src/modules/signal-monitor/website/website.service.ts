@@ -1,9 +1,11 @@
 import type { Prisma } from "@prisma/client";
+import { profilesChanged } from "../../../infrastructure/events/competitor.events";
 import { signalDetected } from "../../../infrastructure/events/signal.events";
 import type { FetchedPage, PageResult } from "../../../infrastructure/scraper/page-fetcher";
 import { AppError } from "../../../shared/utils/appError";
 import { condenseDiff, normalizeText, type DiffLine } from "../../../shared/utils/diff";
 import type { WebsitePageType } from "../../../shared/utils/domainParser";
+import { findProfiles } from "../../../shared/utils/profiles";
 import { extractPosts } from "./website.blog";
 import { detectChange, hashContent } from "./website.differ";
 import { extractPlans } from "./website.pricing";
@@ -30,6 +32,12 @@ export const websiteService = {
    *  A page that can't be read is reported in the results, not thrown. */
   async scanCompetitor(target: ScanTarget): Promise<PageScanResult[]> {
     const homepage = await scrapeHomepage(target.domain);
+    if (homepage.ok) {
+      const isNews = await websiteRepository.addProfiles(target.id, findProfiles(homepage.links));
+      if (isNews) {
+        profilesChanged.emit({ competitorId: target.id, organizationId: target.organizationId });
+      }
+    }
     const results: PageScanResult[] = [
       {
         pageType: "homepage",

@@ -3,6 +3,7 @@ import type {
   ChangeItem,
   PricingPlan,
 } from "../../../modules/signal-monitor/website/website.types";
+import type { Profiles } from "../../utils/profiles";
 
 export interface SeedCompetitor {
   name: string;
@@ -33,6 +34,9 @@ export interface SeedCompetitor {
   tools: { daysAgo: number; removedDaysAgo?: number; name: string; category: string }[];
   /** Pricing page captures from before tracking began, oldest first. */
   archive: { daysAgo: number; plans: PricingPlan[]; changeSummary?: string }[];
+  profiles: Profiles;
+  reviews: { daysAgo: number; source: string; rating: number; title: string; content: string }[];
+  reviewShifts: { daysAgo: number; event: "drop" | "rise"; summary: string; themes: string[] }[];
   threatScores: {
     daysAgo: number;
     score: number;
@@ -177,6 +181,109 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
         changeSummary: "Growth price changed from $29 to $49",
       },
     ],
+    profiles: {
+      g2: "https://www.g2.com/products/rivalco-example/reviews",
+      capterra: "https://www.capterra.com/p/100001/rivalco-example/reviews/",
+    },
+    reviews: [
+      {
+        daysAgo: 3,
+        source: "g2",
+        rating: 2,
+        title: "Priced out",
+        content:
+          "The new pricing is far too expensive for a small team. We are looking at alternatives.",
+      },
+      {
+        daysAgo: 6,
+        source: "capterra",
+        rating: 2.5,
+        title: "Not for small teams any more",
+        content:
+          "Dashboards are still great. But the price went up a lot and the seat limit is frustrating.",
+      },
+      {
+        daysAgo: 9,
+        source: "g2",
+        rating: 3,
+        title: "Support got slower",
+        content:
+          "Good reporting. However, support is slow to answer and the new price is hard to justify.",
+      },
+      {
+        daysAgo: 13,
+        source: "g2",
+        rating: 1.5,
+        title: "Bad surprise on our invoice",
+        content:
+          "Billing was confusing and we were charged for seats we never used. Terrible support when we asked.",
+      },
+      {
+        daysAgo: 24,
+        source: "capterra",
+        rating: 4,
+        title: "Solid product",
+        content: "Easy to use and the dashboards are excellent.",
+      },
+      {
+        daysAgo: 35,
+        source: "g2",
+        rating: 4.5,
+        title: "Great for startups",
+        content: "Easy to use, and the price is affordable for what you get.",
+      },
+      {
+        daysAgo: 42,
+        source: "g2",
+        rating: 5,
+        title: "Love it",
+        content: "Setup was easy and support is very helpful.",
+      },
+      {
+        daysAgo: 51,
+        source: "capterra",
+        rating: 4,
+        title: "Good value",
+        content: "Affordable price and good dashboards. Integrations are limited.",
+      },
+      {
+        daysAgo: 60,
+        source: "g2",
+        rating: 4.5,
+        title: "Simple analytics that work",
+        content: "The interface is intuitive and reports are fast.",
+      },
+      {
+        daysAgo: 71,
+        source: "g2",
+        rating: 4,
+        title: "Happy so far",
+        content: "Great support. Integrations are limited, we are missing a Salesforce connector.",
+      },
+      {
+        daysAgo: 85,
+        source: "capterra",
+        rating: 4.5,
+        title: "Recommended",
+        content: "Easy to use for the whole team.",
+      },
+      {
+        daysAgo: 104,
+        source: "g2",
+        rating: 4.5,
+        title: "Fast and simple",
+        content: "Fast dashboards and an intuitive interface.",
+      },
+    ],
+    reviewShifts: [
+      {
+        daysAgo: 6,
+        event: "drop",
+        summary:
+          "Reviews turned worse: 89% positive to 39%, with complaints about pricing and support",
+        themes: ["Pricing", "Support"],
+      },
+    ],
     threatScores: [
       {
         daysAgo: 28,
@@ -245,6 +352,38 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
       { daysAgo: 9, name: "Branch", category: "Mobile" },
     ],
     archive: [],
+    profiles: { g2: "https://www.g2.com/products/beaconly-example/reviews" },
+    reviews: [
+      {
+        daysAgo: 4,
+        source: "g2",
+        rating: 4.5,
+        title: "The app changes everything",
+        content: "The new mobile app is great and easy to use.",
+      },
+      {
+        daysAgo: 12,
+        source: "g2",
+        rating: 4,
+        title: "Finally on iOS",
+        content: "Good features on the go. Sync is slow at times.",
+      },
+      {
+        daysAgo: 33,
+        source: "g2",
+        rating: 3.5,
+        title: "Decent",
+        content: "Helpful support, but some features are missing.",
+      },
+      {
+        daysAgo: 58,
+        source: "g2",
+        rating: 3,
+        title: "Needs a mobile app",
+        content: "Reliable product, but it is missing a mobile app.",
+      },
+    ],
+    reviewShifts: [],
     threatScores: [
       {
         daysAgo: 1,
@@ -283,6 +422,9 @@ export const SEED_COMPETITORS: SeedCompetitor[] = [
     registrations: [],
     tools: [],
     archive: [],
+    profiles: {},
+    reviews: [],
+    reviewShifts: [],
     threatScores: [
       {
         daysAgo: 1,

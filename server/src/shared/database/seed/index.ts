@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "..";
 import { env } from "../../../config/env";
+import { readByKeywords } from "../../../modules/signal-monitor/reviews/review.sentiment";
 import { hashPassword } from "../../utils/password";
 import { SEED_COMPETITORS, type SeedCompetitor } from "./data";
 
@@ -25,6 +26,7 @@ export async function seedDemoOrganization(): Promise<void> {
   const passwordHash = await hashPassword(password);
 
   await prisma.organization.deleteMany({ where: { id: DEMO_ORG_ID } });
+  await prisma.scanRun.deleteMany({ where: { organizationId: DEMO_ORG_ID } });
   await prisma.organization.create({
     data: {
       id: DEMO_ORG_ID,
@@ -57,6 +59,7 @@ async function seedCompetitor(seed: SeedCompetitor): Promise<number> {
       name: seed.name,
       domain: seed.domain,
       createdAt: daysAgo(60),
+      profiles: seed.profiles,
       // Paused so the scheduler never scans these made-up domains.
       status: "PAUSED",
     },
@@ -178,6 +181,49 @@ async function seedCompetitor(seed: SeedCompetitor): Promise<number> {
       sourceTable: "dns_records",
       sourceRef: row.id,
       detectedAt: at,
+    });
+  }
+
+  for (const [index, review] of seed.reviews.entries()) {
+    const { daysAgo: days, ...fields } = review;
+    const { sentiment, themes } = readByKeywords(review);
+    await prisma.review.create({
+      data: {
+        ...owner,
+        ...fields,
+        externalId: `seed${index}`,
+        url: seed.profiles[review.source as "g2" | "capterra"] ?? null,
+        sentimentScore: sentiment,
+        themes,
+        reviewedAt: daysAgo(days),
+      },
+    });
+  }
+  if (seed.reviews.length > 0) {
+    await prisma.scanRun.create({
+      data: {
+        ...owner,
+        jobName: "review-scan",
+        status: "SUCCESS",
+        startedAt: daysAgo(1),
+        finishedAt: daysAgo(1),
+        details: {
+          outcome: "read",
+          sources: Object.fromEntries(Object.keys(seed.profiles).map((site) => [site, "read"])),
+        },
+      },
+    });
+  }
+  for (const shift of seed.reviewShifts) {
+    signals.push({
+      ...owner,
+      signalType: "REVIEW",
+      severity: "HIGH",
+      summary: shift.summary,
+      evidence: { event: shift.event, themes: shift.themes.map((theme) => ({ theme, count: 2 })) },
+      sourceUrl: seed.profiles.g2 ?? null,
+      sourceTable: "reviews",
+      detectedAt: daysAgo(shift.daysAgo),
     });
   }
 

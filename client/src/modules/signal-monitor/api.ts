@@ -5,6 +5,8 @@ import type {
   JobFilters,
   JobPostingPage,
   ListWebsiteChangesParams,
+  ReviewPage,
+  ReviewSummary,
   WebsiteChange,
 } from "./types";
 
@@ -28,6 +30,21 @@ export const signalMonitorApi = {
 
   getDepartmentMix: async (params: { competitorId?: string }): Promise<DepartmentMix> => {
     const response = await apiClient.get("/signals/jobs/departments", { params });
+    return response.data.data;
+  },
+
+  listReviewSummaries: async (params: { competitorId?: string }): Promise<ReviewSummary[]> => {
+    const response = await apiClient.get("/signals/reviews/summary", { params });
+    return response.data.data;
+  },
+
+  listReviews: async (params: {
+    competitorId?: string;
+    tone?: string;
+    limit: number;
+    offset: number;
+  }): Promise<ReviewPage> => {
+    const response = await apiClient.get("/signals/reviews", { params });
     return response.data.data;
   },
 

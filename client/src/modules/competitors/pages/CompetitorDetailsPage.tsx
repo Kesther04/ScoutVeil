@@ -55,6 +55,10 @@ export default function CompetitorDetailsPage(): ReactElement {
           });
           refetch();
         }}
+        onSaveProfiles={async (profiles) => {
+          await updateCompetitor(competitor.id, { profiles });
+          refetch();
+        }}
         onRemove={async () => {
           await removeCompetitor(competitor.id);
           navigate("/app/competitors", { replace: true });

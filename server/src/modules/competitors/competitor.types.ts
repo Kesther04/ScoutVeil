@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import type { SignalTypeSlug } from "../signal-monitor/change-log/changelog.types";
 import type { PageScanResult } from "../signal-monitor/website/website.types";
+import type { Profiles } from "../../shared/utils/profiles";
 import type { WebsitePageType } from "../../shared/utils/domainParser";
 
 export interface CreateCompetitorInput {
@@ -13,6 +14,8 @@ export type CompetitorStatusDTO = "active" | "paused";
 export interface UpdateCompetitorInput {
   name?: string;
   status?: CompetitorStatusDTO;
+  /** Only the ones to change. Null means there isn't one. */
+  profiles?: Profiles;
 }
 
 /** The most recent scan, so the UI can say "checking now" or explain why a
@@ -30,6 +33,7 @@ export interface CompetitorDTO {
   name: string;
   status: CompetitorStatusDTO;
   addedAt: string;
+  profiles: Profiles;
   lastChangeAt: string | null;
   lastChangeSummary: string | null;
   lastChangeType: SignalTypeSlug | null;

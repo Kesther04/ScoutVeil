@@ -3,6 +3,7 @@ import type { ScanTarget } from "../../modules/signal-monitor/website/website.ty
 import type { ScanType } from "../../shared/constants/scanIntervals";
 import { runDnsScan } from "./dns-scan.job";
 import { runJobPostingScan } from "./job-posting-scan.job";
+import { runReviewScan } from "./review-scan.job";
 import { runSslScan } from "./ssl-scan.job";
 import { runSubdomainScan } from "./subdomain-scan.job";
 import { runTechStackScan } from "./techstack-scan.job";
@@ -17,6 +18,7 @@ type ScanProcessor = (target: ScanTarget) => Promise<Prisma.InputJsonValue>;
 export const scanProcessors: Partial<Record<ScanType, ScanProcessor>> = {
   "website-scan": runWebsiteScan,
   "job-posting-scan": runJobPostingScan,
+  "review-scan": runReviewScan,
   "subdomain-scan": runSubdomainScan,
   "ssl-scan": runSslScan,
   "dns-scan": runDnsScan,

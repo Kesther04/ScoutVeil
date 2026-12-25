@@ -22,12 +22,19 @@ export type LastScan = {
   pages: { pageType: WebsitePageType; outcome: PageScanOutcome }[];
 };
 
+/** Sites where a competitor can have its own page. */
+export type ProfileSite = "g2" | "capterra";
+
+/** Missing: not found yet. Null: there isn't one. */
+export type Profiles = Partial<Record<ProfileSite, string | null>>;
+
 export type Competitor = {
   id: string;
   domain: string;
   name: string;
   status: CompetitorStatus;
   addedAt: string;
+  profiles: Profiles;
   lastChangeAt: string | null;
   lastChangeSummary: string | null;
   lastChangeType: SignalType | null;
@@ -44,4 +51,6 @@ export type CreateCompetitorPayload = {
 export type UpdateCompetitorPayload = {
   name?: string;
   status?: CompetitorStatus;
+  /** Only the ones to change. Empty means there isn't one. */
+  profiles?: Partial<Record<ProfileSite, string>>;
 };

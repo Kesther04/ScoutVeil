@@ -384,6 +384,7 @@ BACKEND STRUCTURE
     │   │   ├── date.ts
     │   │   ├── diff.ts                                     # shared text-diff utility
     │   │   ├── domainParser.ts
+    │   │   ├── profiles.ts                                   # competitors' pages on other sites
     │   │   ├── appError.ts
     │   │   ├── asyncHandler.ts
     │   │   ├── cookies.ts
@@ -433,6 +434,7 @@ BACKEND STRUCTURE
     │   │   └── weekly-digest.job.ts                          # generates + sends digest
     │   │
     │   ├── scraper/
+    │   │   ├── robots.ts                                     # robots.txt rules, for other people's sites
     │   │   ├── page-fetcher.ts                               # shared page loading, retries, failure reasons
     │   │   ├── domain-limiter.ts                             # per-domain rate limit
     │   │   └── url-guard.ts                                  # blocks private addresses

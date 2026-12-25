@@ -98,6 +98,19 @@ handshakes or hostname guessing. The services OSINT code may talk to are listed 
 `server/src/shared/constants/osintSources.ts`, and ESLint and
 `test/passive-osint.test.ts` fail on anything else.
 
+### Review sites
+
+Competitors' pages on other sites are found through links on their homepage, and
+can be corrected under **Public pages** on the competitor's page.
+
+| Site | How it's read |
+| --- | --- |
+| G2, Capterra | One plain visit every three days, if `robots.txt` allows it. Both usually turn automated visits away, and are then left alone for 30 days. ScoutVeil doesn't work around blocks |
+| Trustpilot | Only through its API, with a `TRUSTPILOT_API_KEY`. Its `robots.txt` allows nothing else |
+
+Reviews are scored by the language model, or by keywords without a `GROQ_API_KEY`.
+Who wrote a review is never stored.
+
 ## Built By
 
 Kesther Ogbu — Full-Stack Developer & B2B SaaS Builder  
