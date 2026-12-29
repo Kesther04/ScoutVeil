@@ -46,12 +46,7 @@ export default function LoginForm() {
       {error && <ErrorBanner>{error}</ErrorBanner>}
       {!error && notice && <SuccessBanner>{notice}</SuccessBanner>}
 
-      <GoogleButton
-        label="signin_with"
-        onCredential={handleGoogleCredential}
-        onError={setError}
-        disabled={isLoading}
-      />
+      <GoogleButton onCredential={handleGoogleCredential} onError={setError} disabled={isLoading} />
 
       <OrDivider />
 

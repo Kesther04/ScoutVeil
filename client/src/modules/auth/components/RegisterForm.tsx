@@ -62,7 +62,6 @@ export default function RegisterForm() {
       {topLevelError && <ErrorBanner>{topLevelError}</ErrorBanner>}
 
       <GoogleButton
-        label="signup_with"
         onCredential={handleGoogleCredential}
         onError={setLocalError}
         disabled={isLoading}
@@ -139,13 +138,22 @@ export default function RegisterForm() {
             className="mt-0.5 h-3.5 w-3.5 rounded border-white/20 bg-white/5 accent-[#E8A64A]"
           />
           <span>
-            I agree to ScoutVeil's{" "}
-            {/* In a new tab, so the filled-in form isn't lost */}
-            <a href="/terms" target="_blank" rel="noreferrer" className="text-[#F0B96B] hover:underline">
+            I agree to ScoutVeil's {/* In a new tab, so the filled-in form isn't lost */}
+            <a
+              href="/terms"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#F0B96B] hover:underline"
+            >
               Terms of Service
             </a>{" "}
             and{" "}
-            <a href="/privacy" target="_blank" rel="noreferrer" className="text-[#F0B96B] hover:underline">
+            <a
+              href="/privacy"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#F0B96B] hover:underline"
+            >
               Privacy Policy
             </a>
             .
