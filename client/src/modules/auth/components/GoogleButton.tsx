@@ -129,7 +129,8 @@ export default function GoogleButton({ onCredential, onError, disabled }: Google
         )}
         Continue with Google
       </div>
-      <div ref={buttonHostRef} inert={isUnavailable} className="absolute inset-0 opacity-0" />
+      {/* Not opacity-0: Chrome drops clicks on another site's frame when it's fully transparent */}
+      <div ref={buttonHostRef} inert={isUnavailable} className="absolute inset-0 opacity-[0.01]" />
     </div>
   );
 }
